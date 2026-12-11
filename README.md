@@ -1,6 +1,6 @@
 # 中启星对外档室 · 网络分室
 
-《极能宇宙综合档案》的公开查阅终端。**站点不手写内容**：全部文献来自上级目录的 `信息库/`，由 `scripts/sync-corpus.mjs` 解析成站点数据。
+《极能宇宙综合档案》的公开查阅终端。**站点不手写内容**：全部文献来自仓库内的 `信息库/`，由 `scripts/sync-corpus.mjs` 解析成站点数据。
 
 ## 一条流水线
 
@@ -150,12 +150,15 @@ site.config.json            站点地址 + feed 标题 / 描述 / 条数上限
 
 ## 部署 Cloudflare Pages
 
-**仓库结构很重要**：`信息库/` 必须在 `cfs-archive/` 的上一级，因为同步器按 `../信息库` 找语料。所以仓库根目录应是这两者的共同上级：
+**仓库结构**：GitHub 仓库根就是站点工程本身，`信息库/` 也放在仓库根，`pnpm build` 在仓库根直接跑。Cloudflare 只检出仓库内容，`信息库/` 不能放在仓库外——否则构建时同步器拿不到语料。
 
 ```
 <仓库根>/
-├─ 信息库/          ← 内容，必须在这个位置
-└─ cfs-archive/     ← 站点工程
+├─ 信息库/          ← 语料（作者维护）
+├─ docs/            ← 站点源 + 构建产物
+├─ scripts/         ← 同步 / feed / 检索索引
+├─ package.json
+└─ pnpm-lock.yaml
 ```
 
 Cloudflare Pages 设置：
@@ -163,17 +166,20 @@ Cloudflare Pages 设置：
 | 项 | 值 |
 | --- | --- |
 | Root directory | 留空（仓库根） |
-| Build command | `cd cfs-archive && npm install && npm run build` |
-| Build output directory | `cfs-archive/docs/.vitepress/dist` |
+| Build command | `pnpm build` |
+| Build output directory | `docs/.vitepress/dist` |
+| Deploy command | 留空（纯静态，交给 Pages 托管） |
 | 环境变量 | `NODE_VERSION=20` |
 
-用 pnpm 的话把构建命令换成 `cd cfs-archive && pnpm install && pnpm build`（仓库里有 `pnpm-lock.yaml`，Pages 会自动识别）。
+Pages 检测到 `pnpm-lock.yaml` 会自动先跑 `pnpm install --frozen-lockfile`；如果项目设置里要求显式安装，把 Build command 写成 `pnpm install --frozen-lockfile && pnpm build`。构建脚本依次执行：同步语料 → `vitepress build docs` → 生成 `feed.xml` → 清理生成器指纹 → Pagefind 建索引，不需要 `--filter`。
+
+**不要再接 wrangler / Workers 部署层**：仓库里没有 `wrangler.toml`，也没有 `wrangler` 依赖；把 Deploy command 设成 `npx wrangler deploy` 只会在构建后多跑一步并报错。留空即可。
 
 RSS 的绝对链接来自 `site.config.json` 的 `url`（也可用构建环境变量 `CFS_SITE_URL` 覆盖）。上线前把它改成实际域名，否则 feed 里的条目链接会指向占位域名。检索索引由 `build` 的最后一步写进 `dist/pagefind/`，Pages 原样托管即可，无需额外配置或函数。
 
 不需要数据库、后端、环境密钥。整站是纯静态：12 篇文档加上样式、脚本与检索索引，构建产物约 1.3MB。
 
-提交到 Git 时，`docs/archive/`、`docs/index.md`、`glossary.json`、`corpus.json` 都是同步生成物，已在 `.gitignore` 里排除——每次构建会重新生成，仓库只需保存 `信息库/`、`docs/.vitepress/`、`scripts/` 与 `site.config.json`。
+提交到 Git 时，`docs/archive/`、`docs/index.md`、`glossary.json`、`corpus.json` 都是同步生成物，已在 `.gitignore` 里排除——每次构建会重新生成。仓库保存 `信息库/`、`docs/.vitepress/`、`scripts/`、`site.config.json` 与包管理文件。
 
 ## 上线前还缺什么
 

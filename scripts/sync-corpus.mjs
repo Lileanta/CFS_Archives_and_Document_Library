@@ -22,7 +22,7 @@ const arg = (name, fallback) => {
   return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback
 }
 
-const SRC = path.resolve(ROOT, '..', arg('src', '信息库'))
+const SRC = path.resolve(ROOT, arg('src', '信息库'))
 const DOCS = path.resolve(ROOT, arg('out', 'docs'))
 const OUT = path.join(DOCS, 'archive')
 const MANIFEST = path.join(OUT, '.sync-manifest.json')
