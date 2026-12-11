@@ -1,5 +1,2 @@
-nodeLinker: hoisted
-onlyBuiltDependencies:
-  - esbuild
-# pnpm run 前的依赖校验会因 esbuild 未批准构建脚本而中断构建
-verifyDepsBeforeRun: false
+packages:
+  - .
