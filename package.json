@@ -1,0 +1,24 @@
+{
+  "name": "cfs-archive",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "description": "中启星对外档室 · 网络分室（由 信息库 同步生成）",
+  "scripts": {
+    "sync": "node scripts/sync-corpus.mjs",
+    "dev": "node scripts/sync-corpus.mjs && vitepress dev docs",
+    "build": "node scripts/sync-corpus.mjs && vitepress build docs && node scripts/gen-feed.mjs && node scripts/postbuild.mjs && pagefind --site docs/.vitepress/dist --force-language zh",
+    "feed": "node scripts/gen-feed.mjs",
+    "search:index": "pagefind --site docs/.vitepress/dist --force-language zh",
+    "preview": "vitepress preview docs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "markdown-it-container": "^4.0.0",
+    "pagefind": "^1.6.0",
+    "vitepress": "^1.6.4"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,19 @@
+node_modules/
+.pnpm-store/
+
+# 构建产物
+docs/.vitepress/dist/
+docs/.vitepress/cache/
+
+# 由 信息库 同步生成，不入库（构建时自动重建）
+docs/archive/
+docs/index.md
+docs/.vitepress/theme/data/glossary.json
+docs/.vitepress/theme/data/corpus.json
+
+# 本地预览图与临时脚本
+preview/
+
+*.log
+.DS_Store
+Thumbs.db

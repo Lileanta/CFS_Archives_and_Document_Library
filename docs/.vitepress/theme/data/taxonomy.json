@@ -1,0 +1,33 @@
+{
+  "disciplines": [
+    { "code": "PHY", "name": "物理" },
+    { "code": "MAT", "name": "材料" },
+    { "code": "POW", "name": "能源" },
+    { "code": "ENG", "name": "工程" },
+    { "code": "INF", "name": "信息" },
+    { "code": "MIL", "name": "军事" },
+    { "code": "BIO", "name": "生命" },
+    { "code": "HIS", "name": "历史" },
+    { "code": "SOC", "name": "社会政治" },
+    { "code": "ADM", "name": "档室文书" }
+  ],
+  "sources": [
+    { "code": "pub", "name": "共有常识", "note": "非个人独创、无单一归属的公共知识" },
+    { "code": "CFS", "name": "中启星", "note": "中启星内部编纂" },
+    { "code": "UN", "name": "来源不明", "note": "确实无法溯源的材料" },
+    { "code": "HP", "name": "人联 / 政联", "note": "人类政治联合体" },
+    { "code": "CR", "name": "王庭环邦", "note": "扩张主义势力" },
+    { "code": "SF", "name": "纷争之海", "note": "城邦联合体" },
+    { "code": "AR", "name": "阿拉克抵抗阵线", "note": "乱磁海中的游牧文明" },
+    { "code": "LN", "name": "链菌", "note": "群体意识生物网络" },
+    { "code": "GO", "name": "古神", "note": "源自集体意识投射的古老存在" },
+    { "code": "BW", "name": "墙内", "note": "维度墙另一侧的存在" }
+  ],
+  "statuses": [
+    { "key": "silent", "label": "静默", "note": "文件稳定，没有修改或者很久没有修改" },
+    { "key": "active", "label": "活跃", "note": "时常更新，文件修改活跃" },
+    { "key": "disputed", "label": "争议", "note": "编写时以及之后相关学者对此具有争议" },
+    { "key": "lost", "label": "遗失", "note": "文件内容遗失以及不全" },
+    { "key": "submitted", "label": "投稿", "note": "已递交、尚未通过审读" }
+  ]
+}
