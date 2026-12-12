@@ -51,6 +51,11 @@ function normalizeDashes(s) {
   return s.replace(/-{3,}/g, '——')
 }
 
+/** 表格分隔行常被写成 |——|——|，或被 normalizeDashes 压成破折号；还原成 Markdown 表头分隔 */
+function repairTableSeparators(md) {
+  return md.replace(/^(\s*)\|[\s:—–|-]+\|(\s*)$/gm, (line) => line.replace(/[—–]/g, '-'))
+}
+
 function parseDoc(file, raw) {
   let text = raw.replace(/\r\n/g, '\n').trim()
   if (!text) return null
@@ -159,7 +164,82 @@ const H3 = /^（[一二三四五六七八九十]+）/
 const OL = /^\d+\.\s/
 const UL = /^[-•·]\s/
 
+const NOTE_START = /^【(戴琳德娜|莉莉安塔)注释】\s*$/
+const NOTE_END = /^【注释结束】\s*$/
+
+function noteKind(name) {
+  return name === '戴琳德娜' ? 'dailinda' : 'lillianta'
+}
+
+/**
+ * 把源稿里的注释标记切成独立区块：
+ *   【戴琳德娜注释】 / 【莉莉安塔注释】 → dailinda / lillianta 容器
+ *   【注释结束】 → 收束
+ * 旧稿没有结束标记时，正文在处置记录前已被截断，按正文末尾收束。
+ */
+function splitNotes(body) {
+  const lines = body.split('\n')
+  const out = []
+  let text = []
+  let note = null
+
+  const flushText = () => {
+    const t = text.join('\n').trim()
+    if (t) out.push({ body: t })
+    text = []
+  }
+  const flushNote = () => {
+    if (!note) return
+    const t = note.lines.join('\n').trim()
+    if (t) out.push({ kind: note.kind, body: t })
+    note = null
+  }
+
+  for (const line of lines) {
+    const trimmed = line.trim()
+    const start = trimmed.match(NOTE_START)
+
+    if (note) {
+      if (NOTE_END.test(trimmed)) {
+        flushNote()
+      } else if (start) {
+        // 没有结束标记又遇到下一段注释：前一节收在当前行之前
+        flushNote()
+        note = { kind: noteKind(start[1]), lines: [] }
+      } else {
+        note.lines.push(line)
+      }
+      continue
+    }
+
+    if (start) {
+      flushText()
+      note = { kind: noteKind(start[1]), lines: [] }
+    } else if (!NOTE_END.test(trimmed)) {
+      text.push(line)
+    }
+  }
+
+  flushNote()
+  flushText()
+  return out
+}
+
+function renderNote(note, resolve) {
+  const inner = renderPlainBody(note.body, resolve)
+  if (!inner.trim()) return ''
+  // 交给 config.mts 里的 markdown-it-container，复用已有的注释语义和样式
+  return `::: ${note.kind}\n\n${inner}\n\n:::`
+}
+
 function renderBody(body, resolve) {
+  return splitNotes(body)
+    .map((segment) => (segment.kind ? renderNote(segment, resolve) : renderPlainBody(segment.body, resolve)))
+    .filter(Boolean)
+    .join('\n\n')
+}
+
+function renderPlainBody(body, resolve) {
   const paras = body
     .split(/\n{2,}/)
     .map((p) => p.replace(/\s+$/g, '').trim())
@@ -206,7 +286,7 @@ function renderBody(body, resolve) {
           })
           .join('\n')
       }
-      return linkify(normalizeDashes(b.items[0]), resolve)
+      return repairTableSeparators(linkify(normalizeDashes(b.items[0]), resolve))
     })
     .join('\n\n')
 }

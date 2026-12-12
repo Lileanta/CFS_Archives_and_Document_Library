@@ -972,6 +972,161 @@ a.ref:hover {
   font-weight: 500;
 }
 
+/* 注释块：戴琳德娜 / 莉莉安塔统一为独立的深色注记框 */
+
+.note--dailinda,
+.note--lillianta {
+  --note-bg: #18202a;
+  --note-ink: #cdd7e2;
+  --note-dim: rgba(205, 215, 226, 0.62);
+  --note-line: rgba(255, 255, 255, 0.13);
+  --note-label: #a9c9eb;
+  margin: 2.8em 0;
+  padding: 0;
+  background: var(--note-bg);
+  border: 1px solid var(--note-line);
+  border-left: 3px solid var(--brand);
+  color: var(--note-ink);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.16);
+}
+
+.note--dailinda .note__label,
+.note--lillianta .note__label {
+  margin: 0;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--note-line);
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--note-label);
+  letter-spacing: 0.24em;
+}
+
+.note--dailinda .note__sub,
+.note--lillianta .note__sub {
+  margin: 0;
+  padding: 9px 18px 0;
+  color: var(--note-dim);
+}
+
+.note--dailinda .note__body,
+.note--lillianta .note__body {
+  max-width: none;
+  padding: 14px 18px 18px;
+  color: var(--note-ink);
+}
+
+.note--dailinda .note__body {
+  font: 400 16px/1.95 var(--kai);
+  letter-spacing: 0.02em;
+}
+
+.note--lillianta .note__body {
+  font: 400 15px/1.85 var(--serif);
+}
+
+.note--dailinda .note__body h2,
+.note--lillianta .note__body h2,
+.note--dailinda .note__body h3,
+.note--lillianta .note__body h3 {
+  margin: 1.5em 0 0.55em;
+  padding: 0;
+  border: 0;
+  color: #e7eef7;
+  font-family: var(--serif);
+  letter-spacing: 0.06em;
+}
+
+.note--dailinda .note__body h2,
+.note--lillianta .note__body h2 {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.note--dailinda .note__body h3,
+.note--lillianta .note__body h3 {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--note-dim);
+}
+
+.note--dailinda .note__body strong,
+.note--lillianta .note__body strong {
+  color: #eef4fb;
+}
+
+.note--dailinda .note__body a,
+.note--lillianta .note__body a {
+  color: #9fc3e8;
+}
+
+.note--dailinda .note__body code,
+.note--lillianta .note__body code {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e7eef7;
+}
+
+.note--dailinda .note__body blockquote,
+.note--lillianta .note__body blockquote {
+  border-left-color: var(--note-line);
+  color: var(--note-dim);
+}
+
+.note--dailinda .note__body hr,
+.note--lillianta .note__body hr {
+  border-color: var(--note-line);
+}
+
+.note--dailinda .note__body table,
+.note--lillianta .note__body table {
+  border-color: var(--note-line);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.note--dailinda .note__body th,
+.note--lillianta .note__body th {
+  border-color: var(--note-line);
+  background: rgba(255, 255, 255, 0.07);
+  color: #e7eef7;
+}
+
+.note--dailinda .note__body td,
+.note--lillianta .note__body td {
+  border-color: var(--note-line);
+  color: var(--note-ink);
+}
+
+.note--dailinda .note__body li::marker,
+.note--lillianta .note__body li::marker {
+  color: var(--note-label);
+}
+
+.note--dailinda .note-sig,
+.note--lillianta .note-sig {
+  border-top-color: var(--note-line);
+  color: var(--note-dim);
+}
+
+.note--dailinda .note-sig strong,
+.note--lillianta .note-sig strong {
+  color: #e7eef7;
+}
+
+@media (max-width: 720px) {
+  .note--dailinda .note__label,
+  .note--lillianta .note__label {
+    padding: 9px 14px;
+  }
+
+  .note--dailinda .note__sub,
+  .note--lillianta .note__sub {
+    padding: 8px 14px 0;
+  }
+
+  .note--dailinda .note__body,
+  .note--lillianta .note__body {
+    padding: 12px 14px 16px;
+  }
+}
+
 /* 对话流 */
 
 .note--dialogue .note__body p {
