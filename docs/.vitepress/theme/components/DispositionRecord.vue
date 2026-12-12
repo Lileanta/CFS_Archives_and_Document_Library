@@ -21,7 +21,7 @@ const rows = computed(() => props.fm)
       </div>
       <div>
         <dt>修改记录</dt>
-        <dd>{{ fm.modified ?? '无' }}</dd>
+        <dd class="is-pre">{{ fm.modified ?? '无' }}</dd>
       </div>
       <div>
         <dt>协议</dt>

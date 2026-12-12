@@ -1027,6 +1027,10 @@ a.ref:hover {
   max-width: 54em;
 }
 
+.disp__grid dd.is-pre {
+  white-space: pre-wrap;
+}
+
 @media (max-width: 700px) {
   .disp__grid {
     grid-template-columns: 1fr;
@@ -1624,6 +1628,16 @@ table.catalog tr:hover tbody th {
   font: 600 15px/1 var(--serif);
   letter-spacing: 0.08em;
   color: var(--ink);
+}
+
+.term-tip__disc {
+  margin-left: 8px;
+  padding: 2px 4px;
+  border: 1px solid var(--line);
+  font: 9px/1 var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--brand-ink);
+  white-space: nowrap;
 }
 
 .term-tip__close {

@@ -9,6 +9,7 @@
     { "code": "BIO", "name": "生命" },
     { "code": "HIS", "name": "历史" },
     { "code": "SOC", "name": "社会政治" },
+    { "code": "COS", "name": "宇宙学" },
     { "code": "ADM", "name": "档室文书" }
   ],
   "sources": [

@@ -2,6 +2,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
 import glossary from '../data/glossary.json'
+import { disciplineName } from '../lib/archive'
 
 type Entry = (typeof glossary.terms)[number]
 
@@ -115,6 +116,9 @@ onBeforeUnmount(() => {
       <div class="term-tip__head">
         <span class="term-tip__label">术语</span>
         <span class="term-tip__term">{{ active.term }}</span>
+        <span v-if="active.discipline" class="term-tip__disc">
+          {{ active.discipline }} · {{ disciplineName(active.discipline) }}
+        </span>
         <button class="term-tip__close" type="button" aria-label="关闭释义" @click="close">×</button>
       </div>
 

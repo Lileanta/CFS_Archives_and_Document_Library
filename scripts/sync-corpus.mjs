@@ -438,6 +438,8 @@ function buildGlossary() {
       link,
       code,
       section,
+      // 「宇宙与空间」一节整体归 COS；术语表页面本身仍署 ADM
+      discipline: section === '宇宙与空间' ? 'COS' : null,
     })
   }
 
