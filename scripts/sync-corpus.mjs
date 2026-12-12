@@ -75,6 +75,9 @@ function parseDoc(file, raw) {
   const read = readRaw.replace(/^【|】$/g, '').trim()
   const write = grab(/^可修正权限[:：]\s*(.+)$/m)
   const pollution = Number(grab(/^初始污染指数[:：]\s*([\d.]+)$/m) || 0)
+  // 可选的 CMC 相位门槛：0–1，缺省 0 表示公开
+  const cmcRaw = grab(/^\s*CMC\s*相位门槛[:：]\s*([\d.]+)/m)
+  const cmcRequire = Math.max(0, Math.min(1, Number(cmcRaw) || 0))
 
   const refLine = grab(/^引用文件(.+)$/m)
   const refs = []
@@ -136,6 +139,7 @@ function parseDoc(file, raw) {
     readLevel: /公开/.test(read) ? 'public' : 'restricted',
     write,
     pollution,
+    cmcRequire,
     refs,
     title: normalizeDashes(meta['名称'] || path.basename(file, '.txt')),
     kind: meta['条目类型'] || '',
@@ -298,6 +302,7 @@ for (const d of docs) {
     `readLevel: ${d.readLevel}`,
     `write: ${JSON.stringify(d.write)}`,
     `pollution: ${d.pollution.toFixed(2)}`,
+    `cmcRequire: ${d.cmcRequire.toFixed(2)}`,
     `discipline: ${JSON.stringify(d.discipline)}`,
     `source: ${JSON.stringify(d.source)}`,
     d.kind ? `kind: ${JSON.stringify(d.kind)}` : 'kind: ""',
@@ -362,6 +367,7 @@ const corpus = {
       modified: d.rec['修改记录'] || '无',
       readLevel: d.readLevel,
       pollution: d.pollution,
+      cmcRequire: d.cmcRequire,
       summary: summarize(d.body),
       sourcePath: path.relative(path.resolve(SRC, '..'), d.file).split(path.sep).join('/'),
       sourceMtime: fs.statSync(d.file).mtime.toISOString(),

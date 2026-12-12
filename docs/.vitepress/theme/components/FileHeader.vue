@@ -4,13 +4,20 @@ import StatusSeal from './StatusSeal.vue'
 import PollutionMeter from './PollutionMeter.vue'
 import { normalizeRefs, disciplineName, sourceName } from '../lib/archive'
 
-const props = defineProps<{ fm: Record<string, any> }>()
+const props = withDefaults(
+  defineProps<{ fm: Record<string, any>; cmcRequire?: number; cmcCleared?: boolean }>(),
+  { cmcRequire: 0, cmcCleared: false }
+)
+const emit = defineEmits<{ (e: 'request-cmc'): void }>()
 
 const refs = computed(() => normalizeRefs(props.fm.refs))
 const read = computed(() => String(props.fm.read ?? '公开'))
 const restricted = computed(() => props.fm.readLevel === 'restricted')
 const kind = computed(() => String(props.fm.kind ?? '').trim())
 const tier = computed(() => String(props.fm.tier ?? '').trim())
+const cmc = computed(() =>
+  Math.max(0, Math.min(1, Number(props.cmcRequire || props.fm.cmcRequire || 0)))
+)
 </script>
 
 <template>
@@ -55,6 +62,23 @@ const tier = computed(() => String(props.fm.tier ?? '').trim())
       <div class="is-wide">
         <dt>可阅读权限</dt>
         <dd>【{{ read }}】<template v-if="restricted"> · 受限层级</template></dd>
+      </div>
+      <div v-if="cmc > 0" class="is-wide">
+        <dt>CMC 相位门槛</dt>
+        <dd>
+          <span class="cmc-threshold">{{ cmc.toFixed(2) }}</span>
+          <span class="cmc-state" :class="{ 'is-clear': cmcCleared }">
+            {{ cmcCleared ? '临时证书有效' : '未检测' }}
+          </span>
+          <button
+            v-if="!cmcCleared"
+            class="cmc-state__btn"
+            type="button"
+            @click="emit('request-cmc')"
+          >
+            开始检测
+          </button>
+        </dd>
       </div>
       <div v-if="fm.write" class="is-wide">
         <dt>可修正权限</dt>

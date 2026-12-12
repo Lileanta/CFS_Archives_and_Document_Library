@@ -1,9 +1,19 @@
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
 import { useData, Content } from 'vitepress'
 import Signet from '../components/Signet.vue'
+import CmcGate from '../components/CmcGate.vue'
 import { data as entries } from '../data/entries.data'
+import { hasClearance } from '../lib/cmc'
 
 const { frontmatter } = useData()
+const gate = ref<InstanceType<typeof CmcGate> | null>(null)
+const mounted = ref(false)
+const cleared = computed(() => mounted.value && hasClearance())
+
+onMounted(() => {
+  mounted.value = true
+})
 </script>
 
 <template>
@@ -31,7 +41,19 @@ const { frontmatter } = useData()
           <dd>《对外信息免费传播协议》</dd>
         </div>
       </dl>
+
+      <div class="cmc-quick">
+        <button class="cmc-quick__btn" type="button" @click="gate?.open()">
+          <span class="cmc-quick__label">快速 CMC 相位稳定测试</span>
+          <span class="cmc-quick__sub">
+            {{ cleared ? '临时证书有效 · 本会话' : '约 20 秒 · 无检测设备也可完成' }}
+          </span>
+        </button>
+        <span class="cmc-quick__hint">用于登记了 CMC 相位门槛的档案调阅</span>
+      </div>
     </header>
+
+    <CmcGate ref="gate" mode="quick" />
 
     <Content />
   </div>

@@ -17,6 +17,7 @@ export interface ArchiveEntry {
   revision: string
   authored: string
   readLevel: string
+  cmcRequire: number
   sortKey: number
 }
 
@@ -50,6 +51,7 @@ export default createContentLoader<ArchiveEntry[]>('archive/*.md', {
           revision: String(fm.revision ?? '—'),
           authored: String(fm.authored ?? ''),
           readLevel: fm.readLevel ?? 'public',
+          cmcRequire: Number(fm.cmcRequire ?? 0),
           sortKey: timeKey(fm.authored),
         }
       })

@@ -55,6 +55,7 @@ npm run search:index  # 只重建 dist/pagefind（需已有 dist）
 | 段落 | 取用方式 |
 | --- | --- |
 | 档头行 / 版号 / 可阅读权限 / 可修正权限 / 初始污染指数 / 引用文件 | 转成 frontmatter，不进入正文 |
+| `CMC相位门槛：0.72`（可选，0–1） | 转成 frontmatter 的 `cmcRequire`，0 或缺省表示公开 |
 | `正文` 之后的 名称 / 条目类型 / 层级 / 分类码 / 势力编码 | 转成 frontmatter；后两项缺省时从档头行第 2、3 段推断 |
 | 其余正文 | 转成 Markdown |
 | `编写员：` 起始的处置记录 | 转成 frontmatter，由页面底部的处置记录区块渲染 |
@@ -91,13 +92,14 @@ docs/
    └─ theme/
       ├─ Layout.vue         页面分发 + 过渡
       ├─ layouts/           archive / terminal 两套版式
-      ├─ components/        档头、处置记录、状态徽标、索引矩阵、术语浮窗、连接条、检索面板
+      ├─ components/        档头、处置记录、状态徽标、索引矩阵、术语浮窗、连接条、检索面板、CMC 门禁 / 雷达 / 证书
       ├─ data/
       │  ├─ entries.data.ts 条目索引（构建期扫描）
       │  ├─ taxonomy.json   学科 / 来源 / 状态维度表（全站唯一来源）
       │  ├─ glossary.json   ← 生成：术语表
       │  └─ corpus.json     ← 生成：RSS 语料
       ├─ lib/archive.ts     学科码 / 来源码 / 状态 / 时标解析
+      ├─ lib/cmc.ts         CMC 临时证书（sessionStorage / 30 分钟）
       └─ styles/archive.css 全部视觉规则
 
 scripts/
@@ -122,6 +124,14 @@ site.config.json            站点地址 + feed 标题 / 描述 / 条数上限
 **连接条与过渡**：路由切换时顶端亮 2px 进度线（最短 360ms，只为维持「这是一次链接」的感知）；正文 0.2s 淡入淡出带 8px 位移；页眉页脚不参与重挂载。`prefers-reduced-motion` 下全部关闭。
 
 **高污染条目**：`初始污染指数 ≥ 0.5` 时档头下沿出现断口黄线，指数转黄。静态，不做动效。
+
+**CMC 相位门禁**：档头加一行 `CMC相位门槛：0.72`（0–1）即可让条目进入门禁。访问该条目时自动弹出 CMC 检测层，正文模糊、滚动锁死，临时证书确认后才解锁。首页 hero 另有「快速 CMC 相位稳定测试」入口，签发本会话通用的临时证书。
+
+流程按档室的说法走：无证书 → `cmc.tst` 协议握手（必要地点阵进度，必然提示「未检测到您的 cmc.tst 协议设备」，可重试）→ 临时检测数据串更新 → 雷达圆盘滑动校准（1–3 个方向，可一笔画折线或分笔，也可用方向键）→ 签发临时证书。证书存在 `sessionStorage`，30 分钟内本会话通用；判定是二元的（通过即放行），相位纯度只是仪式数据。
+
+门禁是客户端仪式锁，不是安全边界：JS 失效时正文仍可读，与入站拦截层同一套降级策略。带门槛的条目不会把正文与处置记录送进 Pagefind 索引，RSS 里也只保留档头信息、不发布摘要。临时预览任意条目可加 `?cmc=0.72`（或 `?cmc` 等同 0.72），不必改正文。
+
+当前《源磁空间·通识》的档头登记了 `CMC相位门槛：0.72`，作为文档级门禁的现场示例；不需要时删掉这一行即可。
 
 **站内检索**：`Ctrl / ⌘ + K` 或 `/` 打开检索面板（页眉也留了入口），`↑ ↓` 选择、`↵` 调阅、`Esc` 关闭。索引由 Pagefind 在构建末尾直接读取 `docs/.vitepress/dist` 生成，输出到 `dist/pagefind/`，查询在浏览器内完成，不引后端、不上传检索词。`--force-language zh` 走中文分词。
 
@@ -148,7 +158,7 @@ site.config.json            站点地址 + feed 标题 / 描述 / 条数上限
 
 **签牌纹章** `Signet.vue`：圆心即十字交点 (60,70)，3/4 圆弧自正下方顺时针收在 +x 轴，三角指针底边坐在交点上、尖端探入缺口（底宽 6、长 68）。两种构型不可互换：`formal` 正交横梁用于正式档案，`seal` 斜横梁（16.7°）用于首页水印与缺档页。
 
-## 部署 Cloudflare Pages
+## 部署 Cloudflare（Pages / Workers 静态资源）
 
 **仓库结构**：GitHub 仓库根就是站点工程本身，`信息库/` 也放在仓库根，`pnpm build` 在仓库根直接跑。Cloudflare 只检出仓库内容，`信息库/` 不能放在仓库外——否则构建时同步器拿不到语料。
 
@@ -168,14 +178,14 @@ Cloudflare Pages 设置：
 | Root directory | 留空（仓库根） |
 | Build command | `pnpm build` |
 | Build output directory | `docs/.vitepress/dist` |
-| Deploy command | 留空（纯静态，交给 Pages 托管） |
+| Deploy command | Worker 静态资源：保留平台默认的 `npx wrangler deploy`；Pages：留空 |
 | 环境变量 | `NODE_VERSION=20` |
 
 Pages 检测到 `pnpm-lock.yaml` 会自动先跑 `pnpm install --frozen-lockfile`；如果项目设置里要求显式安装，把 Build command 写成 `pnpm install --frozen-lockfile && pnpm build`。构建脚本依次执行：同步语料 → `vitepress build docs` → 生成 `feed.xml` → 清理生成器指纹 → Pagefind 建索引，不需要 `--filter`。
 
-**不要再接 wrangler / Workers 部署层**：仓库里没有 `wrangler.toml`，也没有 `wrangler` 依赖；把 Deploy command 设成 `npx wrangler deploy` 只会在构建后多跑一步并报错。留空即可。
+**关于 wrangler**：仓库里没有 `wrangler.toml`，也没有 `wrangler` 依赖。Workers 静态资源项目由平台在构建时自动调 `wrangler deploy` 上传 `docs/.vitepress/dist`，wrangler 只承担部署 CLI，不会给站点引入后端；Pages 项目则没有 Deploy command。两种都由 Cloudflare 直接托管静态产物。
 
-RSS 的绝对链接来自 `site.config.json` 的 `url`（也可用构建环境变量 `CFS_SITE_URL` 覆盖）。上线前把它改成实际域名，否则 feed 里的条目链接会指向占位域名。检索索引由 `build` 的最后一步写进 `dist/pagefind/`，Pages 原样托管即可，无需额外配置或函数。
+RSS 的绝对链接来自 `site.config.json` 的 `url`，已设为 `https://cfs-archive.com`（也可用构建环境变量 `CFS_SITE_URL` 覆盖）。检索索引由 `build` 的最后一步写进 `dist/pagefind/`，原样托管即可，无需额外配置或函数。
 
 不需要数据库、后端、环境密钥。整站是纯静态：12 篇文档加上样式、脚本与检索索引，构建产物约 1.3MB。
 

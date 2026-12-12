@@ -87,7 +87,13 @@ function describe(entry) {
     `版号「${entry.revision}」`,
     `状态 ${entry.statusLabel}`,
   ].filter(Boolean)
-  return `${bits.join(' · ')}。${entry.summary}`
+
+  const summary =
+    Number(entry.cmcRequire ?? 0) > 0
+      ? '该条目登记了 CMC 相位门槛，摘要不随订阅源发布；需临时证书调阅。'
+      : entry.summary
+
+  return `${bits.join(' · ')}。${summary}`
 }
 
 /* ---------- 条目 ---------- */
