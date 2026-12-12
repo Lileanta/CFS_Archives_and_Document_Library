@@ -34,8 +34,6 @@ onMounted(() => {
   const ctx = canvas?.getContext('2d')
   if (!canvas || !ctx) return
 
-  const CORNER = 0.24
-  const PER_CORNER = 24
   const dpr = Math.min(2, window.devicePixelRatio || 1)
 
   let W = 0
@@ -51,33 +49,50 @@ onMounted(() => {
     canvas!.style.height = `${H}px`
     ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
 
+    // 版心与页眉页脚把四角盖住了；把磁粒画在版心外侧的可见边带里，
+    // 这样 z-index 仍低于文档栏，不压正文，也没有「看不见的动效」。
+    const main = document.querySelector('.vault__main')?.getBoundingClientRect()
+    const head = document.querySelector('.vault__head')?.getBoundingClientRect()
+    const foot = document.querySelector('.vault__foot')?.getBoundingClientRect()
+    const top = Math.max(0, Math.min(H, (head?.bottom ?? 0) + 6))
+    const bottom = Math.max(top + 40, Math.min(H, (foot?.top ?? H) - 6))
+    const left = Math.max(0, Math.floor(main?.left ?? 0))
+    const right = Math.min(W, Math.ceil(main?.right ?? W))
+    const side = Math.max(0, Math.min(left, W - right))
+    const perSide = side >= 48 ? Math.min(46, Math.max(28, Math.round(side / 11))) : 0
+
     grains = []
-    for (const [cx, cy] of [
-      [0, 0],
-      [1, 0],
-      [0, 1],
-      [1, 1],
-    ]) {
-      for (let i = 0; i < PER_CORNER; i++) {
+    const add = (x0: number, x1: number) => {
+      if (perSide === 0 || x1 - x0 < 16 || bottom - top < 60) return
+      for (let i = 0; i < perSide; i++) {
+        const span = bottom - top - 16
+        const yNearEdge = Math.random() < 0.6
+        const y = yNearEdge
+          ? Math.random() < 0.5
+            ? top + 8 + Math.random() * span * 0.28
+            : bottom - 8 - Math.random() * span * 0.28
+          : top + 8 + Math.random() * span
         grains.push({
-          x: (cx ? 1 - Math.random() * CORNER : Math.random() * CORNER) * W,
-          y: (cy ? 1 - Math.random() * CORNER : Math.random() * CORNER) * H,
-          r: 1.5 + Math.random(),
+          x: x0 + 8 + Math.random() * (x1 - x0 - 16),
+          y,
+          r: 1.5 + Math.random() * 1.2,
           ph: Math.random() * Math.PI * 2,
-          sp: (Math.PI * 2) / (5000 + Math.random() * 1000),
-          dx: (Math.random() - 0.5) * 12,
-          dy: (Math.random() - 0.5) * 12,
-          a: 0.08 + Math.random() * 0.12,
+          sp: (Math.PI * 2) / (5000 + Math.random() * 1200),
+          dx: (Math.random() - 0.5) * 8,
+          dy: (Math.random() - 0.5) * 8,
+          a: 0.26 + Math.random() * 0.24,
         })
       }
     }
+    add(0, left)
+    add(right, W)
   }
 
   const start = performance.now()
   function tick(now: number) {
     const t = now - start
     ctx!.clearRect(0, 0, W, H)
-    ctx!.fillStyle = '#95A9B4'
+    ctx!.fillStyle = '#B6C7D1'
     for (const d of grains) {
       const breathe = 0.55 + 0.45 * Math.sin(d.sp * t + d.ph)
       ctx!.globalAlpha = d.a * breathe
