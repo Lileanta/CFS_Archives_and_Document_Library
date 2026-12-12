@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import StatusSeal from './StatusSeal.vue'
+import CmcSignatureVisual from './CmcSignatureVisual.vue'
 
 const props = defineProps<{ fm: Record<string, any> }>()
 
@@ -29,7 +30,10 @@ const rows = computed(() => props.fm)
       </div>
       <div class="is-wide">
         <dt>CMC 签名</dt>
-        <dd>{{ fm.cmc ?? '未签署' }}</dd>
+        <dd>
+          {{ fm.cmc ?? '未签署' }}
+          <CmcSignatureVisual :author="fm.author" :code="fm.code" :signature="fm.cmc" />
+        </dd>
       </div>
       <div v-if="fm.remark" class="is-wide">
         <dt>备注</dt>
