@@ -52,7 +52,7 @@ function close() {
 
 function onClick(e: MouseEvent) {
   const target = e.target as HTMLElement | null
-  const hit = target?.closest?.('.xref--void') as HTMLElement | null
+  const hit = target?.closest?.('.xref--void, .ref--void[data-void]') as HTMLElement | null
   if (hit) {
     e.preventDefault()
     if (current === hit) close()
@@ -70,7 +70,7 @@ function onKey(e: KeyboardEvent) {
   }
   if (e.key === 'Enter' || e.key === ' ') {
     const el = document.activeElement as HTMLElement | null
-    if (el?.classList?.contains('xref--void')) {
+    if (el?.classList?.contains('xref--void') || el?.classList?.contains('ref--void')) {
       e.preventDefault()
       if (current === el) close()
       else show(el)

@@ -733,6 +733,17 @@ a.ref:hover {
   background: transparent;
 }
 
+.ref--void[data-void] {
+  cursor: pointer;
+}
+
+.ref--void[data-void]:hover,
+.ref--void[data-void]:focus-visible {
+  border-color: var(--brand);
+  color: var(--brand-ink);
+  outline: none;
+}
+
 /* 正文 */
 
 .arch-body {

@@ -394,6 +394,8 @@ for (const d of docs) {
     for (const r of d.refs) {
       fm.push(`  - code: ${JSON.stringify(r.code)}`)
       if (r.title) fm.push(`    title: ${JSON.stringify(r.title)}`)
+      const url = resolveCode(r.code)
+      if (url) fm.push(`    url: ${JSON.stringify(url)}`)
     }
   } else {
     fm.push('refs: []')

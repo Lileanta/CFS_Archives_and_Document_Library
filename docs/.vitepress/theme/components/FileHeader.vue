@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { withBase } from 'vitepress'
 import StatusSeal from './StatusSeal.vue'
 import PollutionMeter from './PollutionMeter.vue'
 import { normalizeRefs, disciplineName, sourceName } from '../lib/archive'
@@ -90,10 +91,28 @@ const cmc = computed(() =>
         <dd>
           <span v-if="!refs.length">「无」</span>
           <span v-else class="refs">
-            <span v-for="r in refs" :key="r.code" class="ref ref--void" :title="r.code">
-              <span>{{ r.code }}</span>
-              <span v-if="r.title" class="ref__title">（{{ r.title }}）</span>
-            </span>
+            <template v-for="(r, i) in refs" :key="`${r.code}-${i}`">
+              <a
+                v-if="r.url"
+                class="ref"
+                :href="withBase(r.url)"
+                :title="`调阅 ${r.code}`"
+              >
+                <span>{{ r.code }}</span>
+                <span v-if="r.title" class="ref__title">（{{ r.title }}）</span>
+              </a>
+              <span
+                v-else
+                class="ref ref--void"
+                role="button"
+                tabindex="0"
+                :data-void="r.code"
+                :title="`${r.code} · 未入库`"
+              >
+                <span>{{ r.code }}</span>
+                <span v-if="r.title" class="ref__title">（{{ r.title }}）</span>
+              </span>
+            </template>
           </span>
         </dd>
       </div>

@@ -78,6 +78,7 @@ export function formatTime(raw?: string | null): string {
 export interface RefEntry {
   code: string
   title?: string
+  url?: string
 }
 
 export function normalizeRefs(input: unknown): RefEntry[] {
@@ -91,7 +92,13 @@ export function normalizeRefs(input: unknown): RefEntry[] {
       }
       if (item && typeof item === 'object') {
         const o = item as Record<string, unknown>
-        if (o.code) return { code: String(o.code), title: o.title ? String(o.title) : undefined }
+        if (o.code) {
+          return {
+            code: String(o.code),
+            title: o.title ? String(o.title) : undefined,
+            url: o.url ? String(o.url) : undefined,
+          }
+        }
       }
       return null
     })
