@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
 import ArchiveLayout from './layouts/ArchiveLayout.vue'
 import TerminalLayout from './layouts/TerminalLayout.vue'
+import ChannelLayout from './layouts/ChannelLayout.vue'
 import VaultChrome from './components/VaultChrome.vue'
 import Signet from './components/Signet.vue'
 
@@ -13,6 +14,7 @@ const kind = computed(() => {
   const l = frontmatter.value.layout
   if (l === 'terminal') return 'terminal'
   if (l === 'archive') return 'archive'
+  if (l === 'channel') return 'channel'
   return 'archive'
 })
 
@@ -25,6 +27,7 @@ const viewKey = computed(() => page.value.relativePath)
     <Transition name="cfs-page" mode="out-in">
       <ArchiveLayout v-if="kind === 'archive'" :key="viewKey" />
       <TerminalLayout v-else-if="kind === 'terminal'" :key="viewKey" />
+      <ChannelLayout v-else-if="kind === 'channel'" :key="viewKey" />
       <div v-else :key="viewKey" class="void">
         <Signet class="void__mark" variant="seal" :size="72" title="中启星签牌" />
         <p class="void__code">REF · NULL</p>

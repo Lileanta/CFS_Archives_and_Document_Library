@@ -9,6 +9,7 @@ import RouteProgress from './RouteProgress.vue'
 import EntryGate from './EntryGate.vue'
 import SiteSearch from './SiteSearch.vue'
 import BootSequence from './BootSequence.vue'
+import ChannelRail from './ChannelRail.vue'
 </script>
 
 <template>
@@ -18,6 +19,7 @@ import BootSequence from './BootSequence.vue'
   <TermPopover />
   <VoidNotice />
   <BootSequence />
+  <ChannelRail />
 
   <div class="vault">
     <header class="vault__head">
@@ -49,6 +51,8 @@ import BootSequence from './BootSequence.vue'
           <strong>中启星（CFS · Center Firing Star）· 对外档室</strong><br />
           恒星级 · 自动应答签牌收 · cfs.outreach.β<br />
           <a class="foot-feed" :href="withBase('/feed.xml')">更新订阅 · RSS 2.0</a>
+          ·
+          <a class="foot-feed" :href="withBase('/channel/ic-01.html')">内部频道</a>
         </div>
         <div class="foot-right">
           协议《对外信息免费传播协议》<br />

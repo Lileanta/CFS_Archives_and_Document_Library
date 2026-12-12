@@ -3904,6 +3904,10 @@ html[data-boot='run'] {
   overflow: hidden;
 }
 
+html[data-channel-gate='open'] {
+  overflow: hidden;
+}
+
 html[data-boot='run'] .cfs-boot {
   display: block;
 }
