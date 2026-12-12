@@ -227,6 +227,13 @@ export default defineConfig({
       {},
       `(function(){try{var s=localStorage.getItem('cfs-theme');var d=s==='dark'||(s!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}try{if(/(\\/|index\\.html)$/.test(location.pathname)){var g='open';try{if(sessionStorage.getItem('cfs-gate')==='done')g='done';}catch(e2){}document.documentElement.dataset.gate=g;}}catch(e){}})();`,
     ],
+    // 首页开场：仅首屏、每会话一次；深链与站内跳转不重播。
+    // 默认隐藏，脚本先定状态后再显示，避免先闪一下正文。
+    [
+      'script',
+      {},
+      `(function(){try{var home=/(\\/|index\\.html)$/.test(location.pathname);if(!home)return;var run=true;try{run=sessionStorage.getItem('cfs-boot')!=='done';}catch(e){}if(!run)return;document.documentElement.dataset.boot='run';setTimeout(function(){if(document.documentElement.dataset.boot==='run'&&!document.documentElement.dataset.bootMounted){document.documentElement.dataset.boot='failed';}},15000);}catch(e){}})();`,
+    ],
   ],
 
   markdown: {

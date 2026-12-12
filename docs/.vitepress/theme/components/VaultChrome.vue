@@ -8,6 +8,7 @@ import VoidNotice from './VoidNotice.vue'
 import RouteProgress from './RouteProgress.vue'
 import EntryGate from './EntryGate.vue'
 import SiteSearch from './SiteSearch.vue'
+import BootSequence from './BootSequence.vue'
 </script>
 
 <template>
@@ -16,6 +17,7 @@ import SiteSearch from './SiteSearch.vue'
   <SiteFX />
   <TermPopover />
   <VoidNotice />
+  <BootSequence />
 
   <div class="vault">
     <header class="vault__head">
