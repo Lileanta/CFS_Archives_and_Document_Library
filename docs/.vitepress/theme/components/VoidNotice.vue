@@ -118,6 +118,7 @@ onBeforeUnmount(() => {
       </p>
       <p class="void-tip__code">{{ code }}</p>
       <p class="void-tip__note">本次尝试已记录，已通报恒星级·对外档室。</p>
+      <p class="void-tip__migrate">中启星档案正在搬迁，文档缺失正常，后续会逐渐补充。</p>
     </aside>
   </Transition>
 </template>

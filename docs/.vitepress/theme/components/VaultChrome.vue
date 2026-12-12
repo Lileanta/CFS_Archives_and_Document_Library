@@ -52,6 +52,7 @@ import SiteSearch from './SiteSearch.vue'
           协议《对外信息免费传播协议》<br />
           本档室与档内所载各势力、各理论及所述物理现象均无隶属、赞助或对抗关系。
         </div>
+        <p class="foot-migrate">中启星档案正在搬迁，文档缺失正常，后续会逐渐补充。</p>
       </div>
     </footer>
   </div>

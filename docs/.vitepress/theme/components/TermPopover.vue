@@ -128,7 +128,10 @@ onBeforeUnmount(() => {
         <span class="term-tip__more">更多信息 · 查阅条目 ↗</span>
         <span class="term-tip__code">{{ active.code }}</span>
       </a>
-      <p v-else class="term-tip__none">档内暂无该术语的独立条目。</p>
+      <p v-else class="term-tip__none">
+        档内暂无该术语的独立条目。<br />
+        中启星档案正在搬迁，文档缺失正常，后续会逐渐补充。
+      </p>
     </aside>
   </Transition>
 </template>

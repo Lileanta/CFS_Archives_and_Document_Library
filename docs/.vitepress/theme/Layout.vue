@@ -33,6 +33,7 @@ const viewKey = computed(() => page.value.relativePath)
           您请求的地址未在对外档室登记，或该条目尚未落章。<br />
           本次查询已记录。
         </p>
+        <p class="void__note">中启星档案正在搬迁，文档缺失正常，后续会逐渐补充。</p>
         <p class="void__note">
           <a :href="withBase('/')">返回档室入口</a>
         </p>
