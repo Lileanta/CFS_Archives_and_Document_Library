@@ -64,7 +64,7 @@ function draw() {
 
   // 仪器网格
   ctx.lineWidth = 0.5
-  ctx.strokeStyle = 'rgba(27, 40, 54, 0.08)'
+  ctx.strokeStyle = 'rgba(46, 117, 182, 0.12)'
   for (let x = 8; x < w; x += 11) {
     ctx.beginPath()
     ctx.moveTo(x, 0)
@@ -81,9 +81,9 @@ function draw() {
   const center = h / 2
   const ampScale = (h * 0.34) / sumAmp.value
 
-  // 原波：各分量，半透明
-  ctx.lineWidth = 0.75
-  ctx.strokeStyle = 'rgba(27, 40, 54, 0.18)'
+  // 原波：各分量，半透明但保持可读
+  ctx.lineWidth = 0.95
+  ctx.strokeStyle = 'rgba(46, 117, 182, 0.42)'
   for (const wave of waves.value) {
     ctx.beginPath()
     for (let x = 0; x <= w; x += 1) {
@@ -98,9 +98,9 @@ function draw() {
     ctx.stroke()
   }
 
-  // 主波：叠加总波，深色实线
-  ctx.lineWidth = 1.3
-  ctx.strokeStyle = '#1b2836'
+  // 主波：叠加总波，比原波更深，但不压成近黑
+  ctx.lineWidth = 1.4
+  ctx.strokeStyle = '#2c5f8a'
   ctx.beginPath()
   for (let x = 0; x <= w; x += 1) {
     let raw = 0
@@ -117,7 +117,7 @@ function draw() {
 
   // 中轴
   ctx.lineWidth = 0.5
-  ctx.strokeStyle = 'rgba(27, 40, 54, 0.22)'
+  ctx.strokeStyle = 'rgba(46, 117, 182, 0.28)'
   ctx.beginPath()
   ctx.moveTo(0, center)
   ctx.lineTo(w, center)
@@ -182,9 +182,9 @@ onBeforeUnmount(() => {
   height: 88px;
   flex: none;
   overflow: hidden;
-  background: #e7edf3;
+  background: #dcebf8;
   border: 1px solid var(--line);
-  box-shadow: inset 0 0 0 1px rgba(27, 40, 54, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(46, 117, 182, 0.08);
 }
 
 .sigviz__scope canvas {
@@ -195,18 +195,18 @@ onBeforeUnmount(() => {
 
 .sigviz__matrix {
   display: grid;
-  grid-template-columns: repeat(20, 4px);
-  grid-auto-rows: 4px;
-  gap: 5px;
+  grid-template-columns: repeat(20, 5px);
+  grid-auto-rows: 5px;
+  gap: 6px;
   align-content: center;
 }
 
 .sigviz__matrix i {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: var(--ink-3);
-  opacity: 0.18;
+  opacity: 0.3;
 }
 
 .sigviz__matrix i.is-lit {
@@ -227,14 +227,14 @@ onBeforeUnmount(() => {
   }
 
   .sigviz__matrix {
-    grid-template-columns: repeat(20, 3px);
-    grid-auto-rows: 3px;
-    gap: 4px;
+    grid-template-columns: repeat(20, 4px);
+    grid-auto-rows: 4px;
+    gap: 5px;
   }
 
   .sigviz__matrix i {
-    width: 3px;
-    height: 3px;
+    width: 4px;
+    height: 4px;
   }
 }
 
