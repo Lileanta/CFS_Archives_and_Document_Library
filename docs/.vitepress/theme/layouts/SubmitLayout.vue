@@ -38,7 +38,7 @@ function seedDust() {
       vx: (Math.random() - 0.5) * 0.16,
       vy: (Math.random() - 0.5) * 0.16,
       r: 0.5 + Math.random() * 1.5,
-      a: 0.16 + Math.random() * 0.44,
+      a: 0.12 + Math.random() * 0.34,
       ph: Math.random() * Math.PI * 2,
       sp: 0.0004 + Math.random() * 0.001,
     }
@@ -125,7 +125,6 @@ onBeforeUnmount(() => {
     <div class="submit-orb" ref="orb" aria-hidden="true">
       <div class="submit-orb__mist" />
       <canvas ref="cvs" />
-      <div class="submit-orb__vignette" />
     </div>
 
     <a class="submit-back" :href="withBase('/')">← 返回对外档室</a>
@@ -177,51 +176,70 @@ onBeforeUnmount(() => {
   filter: blur(12px);
 }
 
+/* 台灯光：梯形，上窄下宽 */
 .submit-lamp::after {
   content: '';
   position: absolute;
-  top: -10%;
-  left: -10%;
-  width: 86vw;
-  height: 72vh;
-  background: linear-gradient(115deg, rgba(255, 198, 122, 0.12), transparent 62%);
-  clip-path: polygon(0 0, 100% 0, 58% 100%, 0 100%);
-  transform: rotate(-7deg);
+  top: 0;
+  left: 0;
+  width: 78vw;
+  height: 100vh;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 198, 122, 0.18),
+    rgba(255, 198, 122, 0.055) 58%,
+    transparent 92%
+  );
+  clip-path: polygon(0 0, 16% 0, 92% 100%, 7% 100%);
+  transform: rotate(-2deg);
   transform-origin: 0 0;
-  filter: blur(4px);
+  filter: blur(7px);
 }
 
 .submit-orb {
   position: fixed;
   top: 50%;
   left: 50%;
-  z-index: 0;
+  z-index: 2;
   width: min(78vmin, 760px);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.09);
   overflow: hidden;
+  pointer-events: none;
   background: radial-gradient(
     circle at 50% 46%,
-    rgba(255, 255, 255, 0.17),
-    rgba(255, 255, 255, 0.045) 48%,
+    rgba(255, 255, 255, 0.1),
+    rgba(255, 255, 255, 0.028) 48%,
     rgba(0, 0, 0, 0) 70%
   );
-  box-shadow:
-    inset 0 0 140px rgba(255, 255, 255, 0.08),
-    0 0 140px rgba(255, 210, 160, 0.06);
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 50%,
+    #000 0%,
+    #000 31%,
+    rgba(0, 0, 0, 0.82) 49%,
+    rgba(0, 0, 0, 0.38) 66%,
+    transparent 79%
+  );
+  mask-image: radial-gradient(
+    circle at 50% 50%,
+    #000 0%,
+    #000 31%,
+    rgba(0, 0, 0, 0.82) 49%,
+    rgba(0, 0, 0, 0.38) 66%,
+    transparent 79%
+  );
 }
 
 .submit-orb__mist {
   position: absolute;
   inset: -18%;
   background:
-    radial-gradient(circle at 42% 38%, rgba(255, 255, 255, 0.3), transparent 46%),
-    radial-gradient(circle at 58% 62%, rgba(255, 255, 255, 0.18), transparent 45%),
-    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.09), transparent 60%);
+    radial-gradient(circle at 42% 38%, rgba(255, 255, 255, 0.19), transparent 46%),
+    radial-gradient(circle at 58% 62%, rgba(255, 255, 255, 0.11), transparent 45%),
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.055), transparent 60%);
   filter: blur(22px);
-  opacity: 0.95;
+  opacity: 0.72;
   pointer-events: none;
   animation: mist-drift 26s ease-in-out infinite alternate;
 }
@@ -244,19 +262,11 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
-.submit-orb__vignette {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, transparent 42%, rgba(0, 0, 0, 0.42) 100%);
-}
-
 .submit-back {
   position: fixed;
   top: 24px;
   right: 28px;
-  z-index: 3;
+  z-index: 4;
   font: 10px/1.5 var(--mono);
   letter-spacing: 0.08em;
   color: rgba(255, 255, 255, 0.45);
@@ -270,7 +280,7 @@ onBeforeUnmount(() => {
 
 .submit-content {
   position: relative;
-  z-index: 2;
+  z-index: 1;
   width: min(760px, 100%);
   min-height: 100vh;
   margin: 0 auto;
