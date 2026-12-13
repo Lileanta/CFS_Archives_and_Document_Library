@@ -19,7 +19,7 @@ const props = withDefaults(
 )
 
 const cvs = ref<HTMLCanvasElement | null>(null)
-const SIZE = 88
+const SIZE = 120
 
 function hash(text: string) {
   let h = 2166136261
@@ -173,13 +173,18 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 14px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
   margin-top: 11px;
-  min-height: 88px;
+  container-type: inline-size;
 }
 
 .sigviz__scope {
   width: 88px;
   height: 88px;
+  width: clamp(64px, 22cqi, 120px);
+  height: clamp(64px, 22cqi, 120px);
   flex: none;
   overflow: hidden;
   background: #dcebf8;
@@ -196,14 +201,20 @@ onBeforeUnmount(() => {
 .sigviz__matrix {
   display: grid;
   grid-template-columns: repeat(20, 5px);
+  grid-template-columns: repeat(20, clamp(4px, 1.35cqi, 8px));
   grid-auto-rows: 5px;
-  gap: 6px;
+  grid-auto-rows: clamp(4px, 1.35cqi, 8px);
+  gap: 5px;
+  gap: clamp(4px, 1.1cqi, 7px);
   align-content: center;
+  min-width: 0;
 }
 
 .sigviz__matrix i {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
+  width: clamp(4px, 1.35cqi, 8px);
+  height: clamp(4px, 1.35cqi, 8px);
   border-radius: 50%;
   background: var(--ink-3);
   opacity: 0.3;
@@ -218,23 +229,6 @@ onBeforeUnmount(() => {
 @media (max-width: 720px) {
   .sigviz {
     gap: 10px;
-    min-height: 72px;
-  }
-
-  .sigviz__scope {
-    width: 72px;
-    height: 72px;
-  }
-
-  .sigviz__matrix {
-    grid-template-columns: repeat(20, 4px);
-    grid-auto-rows: 4px;
-    gap: 5px;
-  }
-
-  .sigviz__matrix i {
-    width: 4px;
-    height: 4px;
   }
 }
 
