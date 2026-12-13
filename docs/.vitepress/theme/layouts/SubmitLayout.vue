@@ -285,7 +285,8 @@ onBeforeUnmount(() => {
   min-height: 100vh;
   margin: 0 auto;
   padding: 15vh 24px 9vh;
-  text-align: center;
+  text-align: right;
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.7);
 }
 
 .submit-kicker {
@@ -303,6 +304,7 @@ onBeforeUnmount(() => {
   letter-spacing: 0.2em;
   text-indent: 0.2em;
   color: #fff;
+  text-align: center;
   text-shadow: 0 0 42px rgba(255, 255, 255, 0.16);
 }
 
@@ -333,13 +335,11 @@ onBeforeUnmount(() => {
 
 .submit-doc {
   width: 100%;
-  max-width: 650px;
-  margin: 38px auto 0;
-  padding: 24px 26px 26px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.34);
-  backdrop-filter: blur(3px);
-  text-align: left;
+  margin: 38px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: right;
   font: 400 14px/1.95 var(--serif);
   color: rgba(255, 255, 255, 0.72);
 }
@@ -389,12 +389,14 @@ onBeforeUnmount(() => {
   margin: 22px 0 6px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(0, 0, 0, 0.28);
+  text-align: left;
 }
 
 .submit-doc :deep(summary) {
   padding: 13px 16px;
   cursor: pointer;
   list-style: none;
+  text-align: right;
   font: 10.5px/1.6 var(--mono);
   letter-spacing: 0.06em;
   color: #f0d3a8;
@@ -431,6 +433,7 @@ onBeforeUnmount(() => {
   font: 8.5px/1.6 var(--mono);
   letter-spacing: 0.14em;
   color: rgba(255, 255, 255, 0.24);
+  text-align: right;
 }
 
 @media (max-width: 720px) {
