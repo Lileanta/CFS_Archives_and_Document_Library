@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useData, Content } from 'vitepress'
+import { useData, withBase, Content } from 'vitepress'
 import Signet from '../components/Signet.vue'
 import CmcGate from '../components/CmcGate.vue'
 import { data as entries } from '../data/entries.data'
@@ -42,6 +42,14 @@ onMounted(() => {
         </div>
       </dl>
 
+      <div class="submit-cta">
+        <a class="submit-cta__btn" :href="withBase('/submit.html')">
+          <span class="submit-cta__label">投稿</span>
+          <span class="submit-cta__sub">向档室递交一份记录</span>
+        </a>
+        <span class="submit-cta__hint">邮箱制 · 3971955058@qq.com</span>
+      </div>
+
       <div class="cmc-quick">
         <button class="cmc-quick__btn" type="button" @click="gate?.open()">
           <span class="cmc-quick__label">快速 CMC 相位稳定测试</span>
@@ -58,3 +66,63 @@ onMounted(() => {
     <Content />
   </div>
 </template>
+
+<style scoped>
+.submit-cta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0 0 14px;
+}
+
+.submit-cta__btn {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 15px;
+  border: 1px solid var(--brand);
+  background: var(--brand-wash);
+  color: var(--brand-ink);
+  text-decoration: none;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.submit-cta__btn:hover,
+.submit-cta__btn:focus-visible {
+  background: var(--brand);
+  color: #fff;
+  outline: none;
+}
+
+.submit-cta__label {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.16em;
+}
+
+.submit-cta__sub {
+  font: 9px/1.4 var(--mono);
+  color: var(--ink-3);
+}
+
+.submit-cta__btn:hover .submit-cta__sub,
+.submit-cta__btn:focus-visible .submit-cta__sub {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.submit-cta__hint {
+  font: 10px/1.6 var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+
+@media (max-width: 720px) {
+  .submit-cta {
+    gap: 9px;
+  }
+
+  .submit-cta__hint {
+    font-size: 9px;
+  }
+}
+</style>

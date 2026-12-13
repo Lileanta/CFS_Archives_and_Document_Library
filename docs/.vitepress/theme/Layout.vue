@@ -4,6 +4,7 @@ import { useData, withBase } from 'vitepress'
 import ArchiveLayout from './layouts/ArchiveLayout.vue'
 import TerminalLayout from './layouts/TerminalLayout.vue'
 import ChannelLayout from './layouts/ChannelLayout.vue'
+import SubmitLayout from './layouts/SubmitLayout.vue'
 import VaultChrome from './components/VaultChrome.vue'
 import Signet from './components/Signet.vue'
 
@@ -15,6 +16,7 @@ const kind = computed(() => {
   if (l === 'terminal') return 'terminal'
   if (l === 'archive') return 'archive'
   if (l === 'channel') return 'channel'
+  if (l === 'submit') return 'submit'
   return 'archive'
 })
 
@@ -23,7 +25,8 @@ const viewKey = computed(() => page.value.relativePath)
 </script>
 
 <template>
-  <VaultChrome>
+  <SubmitLayout v-if="kind === 'submit'" :key="viewKey" />
+  <VaultChrome v-else>
     <Transition name="cfs-page" mode="out-in">
       <ArchiveLayout v-if="kind === 'archive'" :key="viewKey" />
       <TerminalLayout v-else-if="kind === 'terminal'" :key="viewKey" />
