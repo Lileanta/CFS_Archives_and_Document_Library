@@ -58,6 +58,10 @@ onMounted(() => {
           </span>
         </button>
         <span class="cmc-quick__hint">用于登记了 CMC 相位门槛的档案调阅</span>
+        <a class="graph-entry" :href="withBase('/graph.html')" aria-label="打开引用链图">
+          <i aria-hidden="true" />
+          引用链图
+        </a>
       </div>
     </header>
 
@@ -114,6 +118,35 @@ onMounted(() => {
   font: 10px/1.6 var(--mono);
   letter-spacing: 0.04em;
   color: var(--ink-3);
+}
+
+.graph-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  text-decoration: none;
+  font: 500 10px/1.3 var(--mono);
+  letter-spacing: 0.08em;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.graph-entry i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: 0 0 6px rgba(46, 117, 182, 0.5);
+}
+
+.graph-entry:hover,
+.graph-entry:focus-visible {
+  border-color: var(--brand);
+  color: var(--brand-ink);
+  outline: none;
 }
 
 @media (max-width: 720px) {

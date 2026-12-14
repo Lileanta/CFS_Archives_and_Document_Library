@@ -5,6 +5,7 @@ import ArchiveLayout from './layouts/ArchiveLayout.vue'
 import TerminalLayout from './layouts/TerminalLayout.vue'
 import ChannelLayout from './layouts/ChannelLayout.vue'
 import SubmitLayout from './layouts/SubmitLayout.vue'
+import GraphLayout from './layouts/GraphLayout.vue'
 import VaultChrome from './components/VaultChrome.vue'
 import Signet from './components/Signet.vue'
 
@@ -17,6 +18,7 @@ const kind = computed(() => {
   if (l === 'archive') return 'archive'
   if (l === 'channel') return 'channel'
   if (l === 'submit') return 'submit'
+  if (l === 'graph') return 'graph'
   return 'archive'
 })
 
@@ -26,6 +28,7 @@ const viewKey = computed(() => page.value.relativePath)
 
 <template>
   <SubmitLayout v-if="kind === 'submit'" :key="viewKey" />
+  <GraphLayout v-else-if="kind === 'graph'" :key="viewKey" />
   <VaultChrome v-else>
     <Transition name="cfs-page" mode="out-in">
       <ArchiveLayout v-if="kind === 'archive'" :key="viewKey" />
