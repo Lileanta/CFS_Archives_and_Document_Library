@@ -7,12 +7,9 @@ const props = defineProps<{ data: GraphData }>()
 
 const NODE_W = 132
 const NODE_H = 34
-const NODE_GAP_X = 10
-const NODE_GAP_Y = 9
-const CLUSTER_GAP_X = 96
-const CLUSTER_GAP_Y = 78
-const GROUP_LABEL_H = 22
-const PAD = 40
+const CLUSTER_GAP_X = 80
+const CLUSTER_GAP_Y = 84
+const PAD = 42
 
 const DISC_ORDER = ['ADM', 'BIO', 'COS', 'ENG', 'MAT', 'PHY']
 const DISC_COLOR: Record<string, string> = {
@@ -27,18 +24,25 @@ const MISSING_COLOR = '#8f98a6'
 
 type LayoutNode = GraphNode & { x: number; y: number; clusterKey: string; color: string }
 
+interface DustParticle {
+  x: number
+  y: number
+  r: number
+  a: number
+}
+
 interface Cluster {
   key: string
   label: string
   discipline: string
   color: string
   nodes: LayoutNode[]
+  particles: DustParticle[]
   x: number
   y: number
   w: number
   h: number
-  cols: number
-  rows: number
+  ring: number
 }
 
 interface Layout {
@@ -57,6 +61,74 @@ interface EdgeView extends GraphEdge {
 
 function nodeColor(node: GraphNode) {
   return node.missing ? MISSING_COLOR : (DISC_COLOR[node.discipline] ?? '#7fa7c7')
+}
+
+function hashText(text: string) {
+  let h = 2166136261
+  for (const ch of String(text)) h = Math.imul(h ^ (ch.codePointAt(0) ?? 0), 16777619)
+  return h >>> 0
+}
+
+function makeRandom(seed: number) {
+  let x = seed >>> 0
+  return () => {
+    x = (Math.imul(x, 1664525) + 1013904223) >>> 0
+    return x / 4294967296
+  }
+}
+
+/**
+ * 同一文件夹的卡片放在一个圆环上，圆心留给文件夹名。
+ * 半径从最小可行值向上试，直到所有卡片的轴对齐包围盒不再相交。
+ */
+function ringRadius(count: number) {
+  if (count <= 1) return 90
+  const gap = 8
+  let r = 80
+  while (r < 1400) {
+    let ok = true
+    for (let i = 0; i < count && ok; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI * 2) / count
+      const ax = Math.cos(a) * r
+      const ay = Math.sin(a) * r
+      for (let j = i + 1; j < count; j++) {
+        const b = -Math.PI / 2 + (j * Math.PI * 2) / count
+        const bx = Math.cos(b) * r
+        const by = Math.sin(b) * r
+        if (Math.abs(ax - bx) < NODE_W + gap && Math.abs(ay - by) < NODE_H + gap) {
+          ok = false
+          break
+        }
+      }
+    }
+    if (ok) return Math.max(100, r)
+    r += 4
+  }
+  return 1400
+}
+
+function makeParticles(
+  cx: number,
+  cy: number,
+  w: number,
+  h: number,
+  key: string,
+  nodeCount: number
+): DustParticle[] {
+  const rand = makeRandom(hashText(`${key}|dust`))
+  const total = 220 + nodeCount * 18
+  const rx = w / 2 + 50
+  const ry = h / 2 + 40
+  return Array.from({ length: total }, () => {
+    const angle = rand() * Math.PI * 2
+    const rho = Math.pow(rand(), 0.68) * (0.9 + rand() * 0.22)
+    return {
+      x: cx + Math.cos(angle) * rx * rho,
+      y: cy + Math.sin(angle) * ry * rho,
+      r: 0.8 + Math.pow(rand(), 1.5) * 2.6,
+      a: 0.05 + Math.pow(1 - Math.min(rho, 1), 1.1) * 0.36,
+    }
+  })
 }
 
 function buildLayout(data: GraphData, columnCount: number): Layout {
@@ -91,17 +163,16 @@ function buildLayout(data: GraphData, columnCount: number): Layout {
   let maxH = 0
   const sized = groups.map((group) => {
     const n = group.nodes.length
-    const cols = n === 1 ? 1 : 2
-    const rows = Math.ceil(n / cols)
-    const w = cols * NODE_W + (cols - 1) * NODE_GAP_X
-    const h = rows * NODE_H + (rows - 1) * NODE_GAP_Y
+    const ring = ringRadius(n)
+    const w = ring * 2 + NODE_W
+    const h = ring * 2 + NODE_H
     maxW = Math.max(maxW, w)
     maxH = Math.max(maxH, h)
-    return { ...group, cols, rows, w, h }
+    return { ...group, ring, w, h }
   })
 
   const cellW = maxW + CLUSTER_GAP_X
-  const cellH = maxH + CLUSTER_GAP_Y + GROUP_LABEL_H
+  const cellH = maxH + CLUSTER_GAP_Y
   const rowCount = Math.ceil(sized.length / columnCount)
   const width = columnCount * cellW + PAD * 2
   const height = rowCount * cellH + PAD * 2
@@ -115,13 +186,13 @@ function buildLayout(data: GraphData, columnCount: number): Layout {
     const cx = PAD + col * cellW + cellW / 2
     const cy = PAD + row * cellH + cellH / 2
     const color = group.nodes.length ? nodeColor(group.nodes[0]) : MISSING_COLOR
+    const count = group.nodes.length
     const nodes: LayoutNode[] = group.nodes.map((node, i) => {
-      const nc = i % group.cols
-      const nr = Math.floor(i / group.cols)
+      const angle = -Math.PI / 2 + (i * Math.PI * 2) / count
       return {
         ...node,
-        x: cx + (nc - (group.cols - 1) / 2) * (NODE_W + NODE_GAP_X),
-        y: cy + (nr - (group.rows - 1) / 2) * (NODE_H + NODE_GAP_Y),
+        x: cx + Math.cos(angle) * group.ring,
+        y: cy + Math.sin(angle) * group.ring,
         clusterKey: group.key,
         color: nodeColor(node),
       }
@@ -133,12 +204,12 @@ function buildLayout(data: GraphData, columnCount: number): Layout {
       discipline: group.discipline,
       color,
       nodes,
+      particles: makeParticles(cx, cy, group.w, group.h, group.key, count),
       x: cx,
       y: cy,
       w: group.w,
       h: group.h,
-      cols: group.cols,
-      rows: group.rows,
+      ring: group.ring,
     })
   })
 
@@ -354,10 +425,20 @@ onBeforeUnmount(() => {
         >
           <path d="M 0 0 L 10 5 L 0 10 Z" fill="#8f98a6" />
         </marker>
+        <radialGradient
+          v-for="(cluster, index) in layout.clusters"
+          :id="`cluster-glow-${index}`"
+          :key="`glow-${cluster.key}`"
+        >
+          <stop offset="0%" :stop-color="cluster.color" stop-opacity="0.14" />
+          <stop offset="52%" :stop-color="cluster.color" stop-opacity="0.07" />
+          <stop offset="80%" :stop-color="cluster.color" stop-opacity="0.025" />
+          <stop offset="100%" :stop-color="cluster.color" stop-opacity="0" />
+        </radialGradient>
       </defs>
 
       <g
-        v-for="cluster in layout.clusters"
+        v-for="(cluster, index) in layout.clusters"
         :key="`bg-${cluster.key}`"
         class="refgraph__cluster"
         aria-hidden="true"
@@ -365,20 +446,19 @@ onBeforeUnmount(() => {
         <ellipse
           :cx="cluster.x"
           :cy="cluster.y"
-          :rx="cluster.w / 2 + 30"
-          :ry="cluster.h / 2 + 28"
-          :fill="cluster.color"
-          opacity="0.055"
+          :rx="cluster.w / 2 + 32"
+          :ry="cluster.h / 2 + 26"
+          :fill="`url(#cluster-glow-${index})`"
         />
-        <text
-          :x="cluster.x"
-          :y="cluster.y - cluster.h / 2 - 18"
-          text-anchor="middle"
-          class="refgraph__cluster-label"
+        <circle
+          v-for="(particle, i) in cluster.particles"
+          :key="i"
+          :cx="particle.x"
+          :cy="particle.y"
+          :r="particle.r"
           :fill="cluster.color"
-        >
-          {{ cluster.label }}
-        </text>
+          :opacity="particle.a"
+        />
       </g>
 
       <g class="refgraph__edges">
@@ -392,6 +472,28 @@ onBeforeUnmount(() => {
         >
           <title>{{ edge.sourceTitle }} → {{ edge.targetTitle }}</title>
         </path>
+      </g>
+
+      <g class="refgraph__cluster-labels" aria-hidden="true">
+        <g v-for="cluster in layout.clusters" :key="`label-${cluster.key}`">
+          <text
+            :x="cluster.x"
+            :y="cluster.y - 2"
+            text-anchor="middle"
+            class="refgraph__cluster-label"
+            :fill="cluster.color"
+          >
+            {{ cluster.label }}
+          </text>
+          <text
+            :x="cluster.x"
+            :y="cluster.y + 14"
+            text-anchor="middle"
+            class="refgraph__cluster-count"
+          >
+            {{ cluster.nodes.length }} 篇
+          </text>
+        </g>
       </g>
 
       <g class="refgraph__nodes">
@@ -475,9 +577,24 @@ onBeforeUnmount(() => {
 }
 
 .refgraph__cluster-label {
-  font: 600 9px/1 var(--mono);
+  font: 600 12px/1 var(--mono);
+  letter-spacing: 0.16em;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: rgba(5, 8, 13, 0.85);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  opacity: 0.95;
+}
+
+.refgraph__cluster-count {
+  fill: rgba(255, 255, 255, 0.38);
+  font: 8px/1 var(--mono);
   letter-spacing: 0.08em;
-  opacity: 0.85;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: rgba(5, 8, 13, 0.72);
+  stroke-width: 2px;
 }
 
 .refgraph__edge {
