@@ -225,7 +225,7 @@ export default defineConfig({
     [
       'script',
       {},
-      `(function(){try{var s=localStorage.getItem('cfs-theme');var d=s==='dark'||(s!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}try{if(/(\\/|index\\.html)$/.test(location.pathname)){var g='open';try{if(sessionStorage.getItem('cfs-gate')==='done')g='done';}catch(e2){}document.documentElement.dataset.gate=g;}}catch(e){}})();`,
+      `(function(){try{var s=localStorage.getItem('cfs-theme');var d=s==='dark'||(s!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}try{if(/(\\/|index\\.html)$/.test(location.pathname)){var g='open';try{if(sessionStorage.getItem('cfs-gate')==='done'||localStorage.getItem('cfs-gate-seen')==='1')g='done';}catch(e2){}document.documentElement.dataset.gate=g;}}catch(e){}})();`,
     ],
     // 首页开场：仅首屏、每会话一次；深链与站内跳转不重播。
     // 默认隐藏，脚本先定状态后再显示，避免先闪一下正文。
@@ -264,8 +264,11 @@ export default defineConfig({
           return (
             '</div></div>' +
             '<div class="gate__foot">' +
-            '<span class="gate__hint" data-hint>向下滚动至末尾以签收</span>' +
+            '<span class="gate__hint" data-hint>向下滚动至末尾以签收，或选择「已阅，跳过」</span>' +
+            '<div class="gate__actions">' +
+            '<button class="gate__btn gate__btn--skip" type="button" data-skip>已阅，跳过</button>' +
             '<button class="gate__btn" type="button" data-ack disabled>已阅 · 进入档室</button>' +
+            '</div>' +
             '</div></div></div>\n'
           )
         },

@@ -2427,10 +2427,11 @@ html[data-gate='open'] .gate__scroll {
 
 html[data-gate='open'] .gate__foot {
   display: flex;
+  flex-wrap: wrap;
   flex: none;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px 16px;
   padding: 13px 28px;
   border-top: 1px solid var(--line);
   background: var(--surface-2);
@@ -2441,9 +2442,17 @@ html[data-gate='done'] .gate {
 }
 
 .gate__hint {
+  flex: 1 1 180px;
   font: 10px/1.6 var(--mono);
   letter-spacing: 0.14em;
   color: var(--ink-3);
+}
+
+.gate__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
 }
 
 .gate__btn {
@@ -2466,6 +2475,19 @@ html[data-gate='done'] .gate {
   background: transparent;
   color: var(--ink-3);
   cursor: not-allowed;
+}
+
+.gate__btn--skip {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.gate__btn--skip:hover {
+  border-color: var(--brand);
+  background: var(--brand-wash);
+  color: var(--brand-ink);
+  opacity: 1;
 }
 
 /* 拦截层内的正文：第一个标题不带上分隔线 */
@@ -2633,6 +2655,10 @@ html[data-gate='done'] .gate {
   html[data-gate='open'] .gate__foot {
     padding: 11px 18px;
     gap: 10px;
+  }
+  .gate__actions {
+    width: 100%;
+    justify-content: flex-end;
   }
   .gate__hint {
     font-size: 9px;
