@@ -89,10 +89,20 @@ onMounted(() => {
   }
 
   const start = performance.now()
+  // 磁粒取装饰色 token（--deco = 规格的 --cfs-mist）；夜间换成提亮的同色相，
+  // 免得深底上的点阵糊成一团看不见。
+  const grainColor = () =>
+    getComputedStyle(document.documentElement).getPropertyValue('--deco').trim() || '#95a9b4'
+  let fill = grainColor()
+  const theme = new MutationObserver(() => {
+    fill = grainColor()
+  })
+  theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+
   function tick(now: number) {
     const t = now - start
     ctx!.clearRect(0, 0, W, H)
-    ctx!.fillStyle = '#B6C7D1'
+    ctx!.fillStyle = fill
     for (const d of grains) {
       const breathe = 0.55 + 0.45 * Math.sin(d.sp * t + d.ph)
       ctx!.globalAlpha = d.a * breathe
@@ -107,7 +117,10 @@ onMounted(() => {
   window.addEventListener('resize', resize)
   raf = requestAnimationFrame(tick)
 
-  cleanup = () => window.removeEventListener('resize', resize)
+  cleanup = () => {
+    window.removeEventListener('resize', resize)
+    theme.disconnect()
+  }
 })
 </script>
 

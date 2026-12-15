@@ -31,13 +31,23 @@ const groupCount = new Set(graphData.nodes.map((node) => node.cluster)).size
 </template>
 
 <style scoped>
+/* 引用链图是全屏独立页，底色比档室夜间更深（近黑），
+   所以不能直接借用 --ink-3 那套为纸面调的墨色：在 #070b11 上它只有 4.0:1。
+   这里声明一组该页专用的墨阶，层级关系与档室一致，数值按近黑底重算。 */
 .graph-page {
+  --g-bg: #05080d;
+  --g-bar: #070b11;
+  --g-ink: #e6edf5;
+  --g-ink-2: #aebccb;
+  --g-ink-3: #8c9bab;
+  --g-line: rgba(255, 255, 255, 0.08);
+
   display: flex;
   flex-direction: column;
   height: 100vh;
   overflow: hidden;
-  background: #05080d;
-  color: #e6edf5;
+  background: var(--g-bg);
+  color: var(--g-ink);
 }
 
 .graph-top {
@@ -47,14 +57,14 @@ const groupCount = new Set(graphData.nodes.map((node) => node.cluster)).size
   flex-wrap: wrap;
   gap: 10px 24px;
   padding: 12px 22px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  background: #070b11;
+  border-bottom: 1px solid var(--g-line);
+  background: var(--g-bar);
 }
 
 .graph-back {
   font: 10px/1.5 var(--mono);
   letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.48);
+  color: var(--g-ink-2);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -80,15 +90,16 @@ const groupCount = new Set(graphData.nodes.map((node) => node.cluster)).size
 
 .graph-heading p {
   margin: 0;
-  font: 8px/1.4 var(--mono);
+  /* 8px 的拉丁副题原来压到 32% 白，等于一条灰雾；提到可读，再靠字号区分层级 */
+  font: 9px/1.4 var(--mono);
   letter-spacing: 0.16em;
-  color: rgba(255, 255, 255, 0.32);
+  color: var(--g-ink-3);
 }
 
 .graph-stats {
   font: 10px/1.5 var(--mono);
   letter-spacing: 0.04em;
-  color: var(--ink-3);
+  color: var(--g-ink-2);
 }
 
 .graph-legend {
@@ -97,7 +108,7 @@ const groupCount = new Set(graphData.nodes.map((node) => node.cluster)).size
   gap: 14px;
   margin-left: auto;
   font: 9px/1.5 var(--mono);
-  color: var(--ink-3);
+  color: var(--g-ink-2);
 }
 
 .graph-legend span {
@@ -124,7 +135,7 @@ const groupCount = new Set(graphData.nodes.map((node) => node.cluster)).size
 }
 
 .graph-legend .is-hint {
-  color: rgba(255, 255, 255, 0.28);
+  color: var(--g-ink-3);
 }
 
 .graph-body {

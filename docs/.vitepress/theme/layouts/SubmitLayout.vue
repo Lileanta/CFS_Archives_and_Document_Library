@@ -269,7 +269,8 @@ onBeforeUnmount(() => {
   z-index: 4;
   font: 10px/1.5 var(--mono);
   letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.45);
+  /* 返回入口是这页唯一的出口，别让它淡到看不见 */
+  color: rgba(255, 255, 255, 0.72);
   text-decoration: none;
   transition: color 0.2s ease;
 }
@@ -310,9 +311,9 @@ onBeforeUnmount(() => {
 
 .submit-sub {
   margin: 16px 0 0;
-  font: 9px/1.5 var(--mono);
+  font: 9.5px/1.5 var(--mono);
   letter-spacing: 0.16em;
-  color: rgba(255, 255, 255, 0.36);
+  color: rgba(255, 255, 255, 0.62);
 }
 
 .submit-mail {
@@ -430,9 +431,9 @@ onBeforeUnmount(() => {
 
 .submit-foot {
   margin: 36px 0 0;
-  font: 8.5px/1.6 var(--mono);
+  font: 9px/1.6 var(--mono);
   letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.24);
+  color: rgba(255, 255, 255, 0.55);
   text-align: right;
 }
 

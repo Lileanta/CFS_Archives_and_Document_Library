@@ -268,15 +268,20 @@ function parts(text: string) {
 }
 
 .channel-side__back {
-  margin-top: 8px;
+  /* 侧栏唯一的出口链接：热区垫到 36px，视觉位置不变 */
+  margin-top: 2px;
+  padding: 11px 0;
   font: 9.5px/1.5 var(--mono);
   letter-spacing: 0.06em;
   color: var(--ink-3);
   text-decoration: none;
+  transition: color 0.16s ease;
 }
 
-.channel-side__back:hover {
+.channel-side__back:hover,
+.channel-side__back:focus-visible {
   color: var(--brand-ink);
+  outline: none;
 }
 
 .channel-main {

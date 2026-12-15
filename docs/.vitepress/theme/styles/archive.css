@@ -7,7 +7,7 @@
 /* ---------- 0. 色板 ---------- */
 
 :root {
-  /* 海报取样 */
+  /* --- 规格色板（cfs-site-spec.md 第 1 节，原值不动） --- */
   --cfs-paper: #fefefe;
   --cfs-paper-dim: #f7f7f4;
   --cfs-ink-c: #4b4b4d;
@@ -18,24 +18,40 @@
   --cfs-brand: #2e75b6;
   --cfs-alert: #efe011;
 
+  /* --- 由规格色派生的层级 ---
+     规格把 --cfs-mist 同时派给「界面骨架」和「次级文本」。骨架没问题，
+     文本不行：#95A9B4 压在纸上只有 2.4:1，全站的小号 mono 标签因此发灰。
+     这里把两种用途拆开：mist 留给装饰（--deco），文本走加深到同色相的
+     --ink-3（4.8:1）。色相不变，可读性归位。 */
+  --deco: var(--cfs-mist);
+
   /* 语义层 · 日间 */
   --bg: var(--cfs-paper);
   --surface: var(--cfs-paper);
-  --surface-2: var(--cfs-paper-dim);
-  --surface-3: #eef1f4;
+  --surface-2: #f4f6f9;
+  --surface-3: #eaeef3;
   --ink: var(--cfs-ink-c);
-  --ink-2: #6a6a6d;
-  --ink-3: var(--cfs-mist);
+  --ink-2: #5e6570;
+  --ink-3: #5d7482;
   --line: var(--cfs-line-c);
-  --line-2: #dde2e9;
+  --line-2: #dde3ea;
+  --line-3: #ebeef3;
   --brand: var(--cfs-brand);
-  --brand-ink: var(--cfs-brand);
+  --brand-ink: #26619a;
+  --brand-edge: var(--cfs-brand);
   --brand-wash: rgba(46, 117, 182, 0.07);
+  --brand-wash-2: rgba(46, 117, 182, 0.12);
   --alert: var(--cfs-alert);
-  --alert-ink: #7d6f00;
+  --alert-ink: #6f6300;
   --alert-wash: rgba(239, 224, 17, 0.14);
-  --shadow: none;
   --mark-alpha: 0.075;
+
+  /* 投影：用 --cfs-deep 调色，不用纯黑；档室是纸，不是玻璃 */
+  --shadow: none;
+  --shadow-1: 0 1px 2px rgba(76, 82, 98, 0.06), 0 1px 1px rgba(76, 82, 98, 0.04);
+  --shadow-2: 0 2px 4px rgba(76, 82, 98, 0.07), 0 6px 16px rgba(76, 82, 98, 0.07);
+  --shadow-3: 0 12px 28px rgba(76, 82, 98, 0.13), 0 32px 64px rgba(76, 82, 98, 0.13);
+  --scrim: rgba(40, 46, 58, 0.42);
 
   --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas,
     "Sarasa Mono SC", "Noto Sans Mono CJK SC", "SimSun", monospace;
@@ -43,29 +59,59 @@
     Georgia, serif;
   --kai: "Kaiti SC", "KaiTi", "STKaiti", "Noto Serif CJK SC", var(--serif);
 
+  /* 字号标尺：mono 用于标签/元数据，serif 用于正文 */
+  --fs-tag: 10px;
+  --fs-label: 11px;
+  --fs-meta: 12.5px;
+  --fs-body: 16px;
+  --fs-read: 17px;
+
+  /* 字距：mono 标签靠字距撑出「档案」质感，但过了 0.2em 中文会散 */
+  --ls-tag: 0.2em;
+  --ls-label: 0.14em;
+  --ls-title: 0.1em;
+
   --measure: 40em;
   --shell: 1080px;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 /* 深色模式：底用 --cfs-deep，纸面 #3A4150 */
 [data-theme='dark'] {
-  --bg: var(--cfs-deep);
+  --deco: #7d93a0;
+
+  /* 夜间的层级方向与日间相反：文档纸面最亮，页眉页脚与周边更暗，
+     「纸」因此仍然是视线落点。之前把 surface-2 调得比纸面亮，
+     页脚反而浮到正文前面了。 */
+  --bg: #30363f;
   --surface: #3a4150;
   --surface-2: #343b49;
   --surface-3: #2f3542;
-  --ink: #c0c8d4;
-  --ink-2: #a8b3c2;
-  --ink-3: var(--cfs-mist);
+  --ink: #ccd4df;
+  --ink-2: #aeb9c7;
+  --ink-3: #9fb1bc;
   --line: #5b6679;
-  --line-2: #4b5466;
+  --line-2: #4e5767;
+  --line-3: #454d5c;
+  /* 填充与描边分开：
+     --brand 用作实色填充（档头蓝条、主按钮），上面压白字，保持规格原色才够 4.8:1；
+     --brand-edge 用作描边、圆点、细线，需要在深底上看得见，所以提亮。
+     夜间把规格色直接拿去画 1px 线，只有 2.1:1，等于没画。 */
   --brand: var(--cfs-brand);
-  --brand-ink: #7fb3e0;
-  --brand-wash: rgba(46, 117, 182, 0.16);
+  --brand-ink: #8bbae4;
+  --brand-edge: #5698d6;
+  --brand-wash: rgba(86, 152, 214, 0.16);
+  --brand-wash-2: rgba(86, 152, 214, 0.24);
   --alert: var(--cfs-alert);
-  --alert-ink: var(--cfs-alert);
+  --alert-ink: #e8d94a;
   --alert-wash: rgba(239, 224, 17, 0.12);
-  --shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
   --mark-alpha: 0.11;
+
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.34), 0 8px 20px rgba(0, 0, 0, 0.3);
+  --shadow-3: 0 14px 34px rgba(0, 0, 0, 0.46), 0 36px 70px rgba(0, 0, 0, 0.42);
+  --scrim: rgba(10, 13, 18, 0.62);
 }
 
 /* ---------- 1. 基础 ---------- */
@@ -117,13 +163,27 @@ a {
   display: block;
 }
 
-/* 顶缘光晕亮带 · 乱磁辐射 */
+/* 顶缘光晕亮带 · 乱磁辐射
+   规格写死了 rgba(149,169,180,…)，夜间会在深底上糊一层灰膜；
+   改走 --deco（= --cfs-mist，日间同值），夜间自动换成提亮的同色相。 */
 .cfs-fx__band {
   position: absolute;
   inset: 0 0 auto 0;
   height: 32vh;
-  background: linear-gradient(180deg, rgba(149, 169, 180, 0.16), transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--deco) 16%, transparent),
+    transparent
+  );
   animation: cfs-band 26s ease-in-out infinite alternate;
+}
+
+[data-theme='dark'] .cfs-fx__band {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--deco) 10%, transparent),
+    transparent
+  );
 }
 
 @keyframes cfs-band {
@@ -144,7 +204,7 @@ a {
   width: 6px;
   background: repeating-linear-gradient(
     180deg,
-    rgba(149, 169, 180, 0.35) 0 1px,
+    color-mix(in srgb, var(--deco) 35%, transparent) 0 1px,
     transparent 1px 22px
   );
   opacity: 0.35;
@@ -185,8 +245,11 @@ a {
   z-index: 30;
   background: color-mix(in srgb, var(--bg) 92%, transparent);
   backdrop-filter: blur(10px);
-  border-top: 3px solid var(--brand);
+  border-top: 3px solid var(--brand-edge);
   border-bottom: 1px solid var(--line);
+  /* 页眉浮在纸上方：给一道极浅的落影，滚动时纸从页眉「下面」过去 */
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--line) 50%, transparent),
+    0 6px 16px -12px rgba(76, 82, 98, 0.5);
 }
 
 @supports not (background: color-mix(in srgb, red 50%, blue)) {
@@ -221,18 +284,20 @@ a {
 }
 
 .brand:hover .brand__signet {
-  color: var(--brand);
+  color: var(--brand-edge);
 }
 
 .brand__name {
   font: 15px/1 var(--serif);
-  letter-spacing: 0.18em;
+  letter-spacing: var(--ls-title);
   white-space: nowrap;
 }
 
 .brand__en {
-  font: 10px/1 var(--mono);
-  letter-spacing: 0.22em;
+  font: 9.5px/1 var(--mono);
+  letter-spacing: 0.2em;
+  /* 英文副名是铭牌蚀刻。想压低它就该直接用更浅的墨，
+     而不是叠 opacity——叠出来的是 2.9:1，等于把字糊掉。 */
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -240,15 +305,15 @@ a {
 .head-right {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
 }
 
 .head-status {
   display: flex;
   align-items: center;
   gap: 8px;
-  font: 10.5px/1 var(--mono);
-  letter-spacing: 0.18em;
+  font: var(--fs-tag) / 1 var(--mono);
+  letter-spacing: var(--ls-label);
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -256,17 +321,22 @@ a {
 .head-status__dot {
   width: 5px;
   height: 5px;
-  background: var(--brand);
+  background: var(--brand-edge);
+  /* 信号灯：核心不动，外圈呼吸。单纯改透明度会让灯「消失」，
+     加一圈光晕后它变成「在工作」 */
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-edge) 55%, transparent);
   animation: breathe 3.4s ease-in-out infinite;
 }
 
 @keyframes breathe {
   0%,
   100% {
-    opacity: 0.85;
+    opacity: 0.9;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-edge) 45%, transparent);
   }
   50% {
-    opacity: 0.25;
+    opacity: 0.45;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-edge) 0%, transparent);
   }
 }
 
@@ -276,19 +346,41 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px 6px 7px;
+  padding: 7px 9px 7px 8px;
   border: 1px solid var(--line);
   background: transparent;
   color: var(--ink-3);
-  font: 10px/1 var(--mono);
-  letter-spacing: 0.14em;
+  font: var(--fs-tag) / 1 var(--mono);
+  letter-spacing: var(--ls-label);
   cursor: pointer;
-  transition: color 0.18s ease, border-color 0.18s ease;
+  transition: color 0.18s var(--ease), border-color 0.18s var(--ease),
+    background-color 0.18s var(--ease);
 }
 
-.theme-btn:hover {
+/* 页眉控件视觉上是小方钮（档案气质要求它小），
+   但手指按的是 44×44：用伪元素把热区撑开，不动外观。 */
+.theme-btn,
+.search-btn {
+  position: relative;
+}
+
+.theme-btn::after,
+.search-btn::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+.theme-btn:hover,
+.theme-btn:focus-visible {
   color: var(--brand-ink);
-  border-color: var(--brand);
+  border-color: var(--brand-edge);
+  background: var(--brand-wash);
+  outline: none;
 }
 
 .theme-btn__icon {
@@ -306,6 +398,8 @@ a {
 /* 夜间：工作台（深）+ 纸面（更深的文档区），与规格的「底 / 纸面」对应 */
 [data-theme='dark'] .vault__main {
   background: var(--surface);
+  border-left: 1px solid var(--line-3);
+  border-right: 1px solid var(--line-3);
 }
 
 .vault__foot {
@@ -316,28 +410,31 @@ a {
 .vault__foot-in {
   max-width: var(--shell);
   margin: 0 auto;
-  padding: 22px 28px 30px;
+  padding: 24px 28px 32px;
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 6px 24px;
-  font: 10.5px/1.9 var(--mono);
-  letter-spacing: 0.06em;
+  font: 10.5px/1.95 var(--mono);
+  letter-spacing: 0.05em;
   color: var(--ink-3);
 }
 
 .vault__foot-in strong {
   font-weight: 500;
+  letter-spacing: 0.06em;
   color: var(--ink-2);
 }
 
 .vault__foot-in .foot-right {
   text-align: right;
+  /* 免责声明是法务脚注，用窄栏和右对齐区分层级，不靠降低可读性 */
+  max-width: 32em;
 }
 
 .foot-migrate {
   grid-column: 1 / -1;
-  margin: 10px 0 0;
-  padding-top: 10px;
+  margin: 12px 0 0;
+  padding-top: 12px;
   border-top: 1px solid var(--line-2);
   font: 9.5px/1.7 var(--mono);
   letter-spacing: 0.06em;
@@ -381,7 +478,7 @@ a {
   align-items: center;
   gap: 12px;
   font: 10.5px/1 var(--mono);
-  letter-spacing: 0.3em;
+  letter-spacing: 0.26em;
   color: var(--brand-ink);
 }
 
@@ -389,29 +486,32 @@ a {
   content: "";
   width: 30px;
   height: 1px;
-  background: var(--brand);
+  background: var(--brand-edge);
 }
 
 .term-hero h1 {
   margin: 20px 0 0;
   font: 600 clamp(30px, 4.6vw, 46px) / 1.25 var(--serif);
-  letter-spacing: 0.1em;
+  letter-spacing: var(--ls-title);
   color: var(--ink);
+  text-wrap: balance;
 }
 
 .term-hero__sub {
   margin: 16px 0 0;
   font: 11px/1.9 var(--mono);
-  letter-spacing: 0.14em;
+  letter-spacing: var(--ls-label);
   color: var(--ink-3);
 }
 
+/* 机构登记项：三栏网格靠 1px 缝隙拼成一张表，
+   缝隙用 --line-2 而不是 --line——格线比外框浅一级，表才不「发黑」 */
 .term-hero__meta {
   margin-top: 28px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
-  background: var(--line);
+  background: var(--line-2);
   border: 1px solid var(--line);
 }
 
@@ -426,7 +526,7 @@ a {
 
 .term-hero__meta dt {
   font: 9.5px/1 var(--mono);
-  letter-spacing: 0.2em;
+  letter-spacing: var(--ls-tag);
   color: var(--ink-3);
   margin-bottom: 8px;
 }
@@ -457,7 +557,7 @@ a {
 .terminal h3 {
   margin: 2.2em 0 0.8em;
   font: 600 14px/1.5 var(--mono);
-  letter-spacing: 0.16em;
+  letter-spacing: var(--ls-label);
   color: var(--brand-ink);
 }
 
@@ -494,7 +594,7 @@ a {
 .terminal a {
   color: var(--brand-ink);
   text-decoration: none;
-  border-bottom: 1px solid color-mix(in srgb, var(--brand) 40%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-edge) 40%, transparent);
 }
 
 .terminal a:hover {
@@ -514,7 +614,7 @@ a {
 }
 
 .terminal li::marker {
-  color: var(--brand);
+  color: var(--brand-edge);
 }
 
 /* 表格 */
@@ -581,15 +681,23 @@ a {
   align-items: center;
   gap: 9px;
   font: 10.5px/1 var(--mono);
-  letter-spacing: 0.16em;
+  letter-spacing: var(--ls-label);
   color: var(--ink-3);
-  margin-bottom: 20px;
+  /* 面包屑本体压在 20px 行高里，但链接要够手指按：
+     用负 margin 抵掉纵向 padding，热区变高而行高不变 */
+  margin-bottom: 12px;
+}
+
+.crumb a {
+  padding: 11px 0;
+  margin: -11px 0;
 }
 
 .crumb a {
   color: var(--ink-3);
   text-decoration: none;
   border-bottom: 1px solid transparent;
+  transition: color 0.16s var(--ease), border-color 0.16s var(--ease);
 }
 
 .crumb a:hover {
@@ -601,12 +709,14 @@ a {
   color: var(--line);
 }
 
-/* 档头区块 */
+/* 档头区块 ——
+   这是一份档案的「封皮」：蓝条是机构抬头，标题是档名，下方网格是登记项。
+   给它一道浅投影，让它从纸面上「立」起来，正文则平贴在纸上。 */
 
 .filehead {
   border: 1px solid var(--line);
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
 }
 
 .filehead__band {
@@ -621,21 +731,23 @@ a {
 
 .filehead__code {
   font: 500 12px/1.4 var(--mono);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   word-break: break-all;
 }
 
 .filehead__title {
   margin: 30px 24px 0;
   font: 600 clamp(26px, 3.4vw, 36px) / 1.3 var(--serif);
-  letter-spacing: 0.1em;
+  letter-spacing: var(--ls-title);
   color: var(--ink);
+  /* 档名是页面的主音，中文标题在 0.1em 字距下才不挤 */
+  text-wrap: balance;
 }
 
 .filehead__sub {
   margin: 10px 24px 0;
   font: 400 12px/1.7 var(--mono);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--ink-3);
 }
 
@@ -644,7 +756,7 @@ a {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px;
-  background: var(--line);
+  background: var(--line-2);
   border-top: 1px solid var(--line);
 }
 
@@ -661,7 +773,7 @@ a {
 .filehead__meta dt {
   margin: 0 0 8px;
   font: 9.5px/1 var(--mono);
-  letter-spacing: 0.22em;
+  letter-spacing: var(--ls-tag);
   color: var(--ink-3);
 }
 
@@ -708,16 +820,19 @@ a {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  padding: 3px 7px;
+  /* 引用是可点的档号标签，撑到 30px 才按得中 */
+  padding: 6px 9px;
   border: 1px solid var(--line-2);
   background: var(--surface-2);
   font: 400 11.5px/1.5 var(--mono);
   color: var(--ink-2);
   text-decoration: none;
+  transition: border-color 0.16s var(--ease), color 0.16s var(--ease),
+    background-color 0.16s var(--ease);
 }
 
 a.ref:hover {
-  border-color: var(--brand);
+  border-color: var(--brand-edge);
   color: var(--brand-ink);
   background: var(--brand-wash);
 }
@@ -739,7 +854,7 @@ a.ref:hover {
 
 .ref--void[data-void]:hover,
 .ref--void[data-void]:focus-visible {
-  border-color: var(--brand);
+  border-color: var(--brand-edge);
   color: var(--brand-ink);
   outline: none;
 }
@@ -750,10 +865,13 @@ a.ref:hover {
   max-width: var(--measure);
   margin: 0 auto;
   padding: 46px 4px 0;
-  font: 400 17px/1.95 var(--serif);
+  font: 400 var(--fs-read) / 1.95 var(--serif);
   color: var(--ink);
   text-align: justify;
   text-justify: inter-ideograph;
+  /* 中文两端对齐容易在标点处撕出大空；配合断词收口 */
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .arch-body p {
@@ -767,7 +885,7 @@ a.ref:hover {
 .arch-body h2 {
   margin: 3em 0 1.1em;
   padding-left: 13px;
-  border-left: 3px solid var(--brand);
+  border-left: 3px solid var(--brand-edge);
   font: 600 19px/1.5 var(--serif);
   letter-spacing: 0.12em;
   color: var(--ink);
@@ -791,7 +909,7 @@ a.ref:hover {
   height: 5px;
   margin-right: 10px;
   vertical-align: 3px;
-  background: var(--brand);
+  background: var(--brand-edge);
 }
 
 .arch-body ul,
@@ -809,7 +927,7 @@ a.ref:hover {
 }
 
 .arch-body li::marker {
-  color: var(--brand);
+  color: var(--brand-edge);
 }
 
 .arch-body ol li::marker {
@@ -836,11 +954,14 @@ a.ref:hover {
 .arch-body a {
   color: var(--brand-ink);
   text-decoration: none;
-  border-bottom: 1px solid var(--line);
+  /* 正文链接的下划线压到品牌色 40%：是链接，但不抢读 */
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-edge) 40%, transparent);
+  transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease);
 }
 
 .arch-body a:hover {
   background: var(--brand-wash);
+  border-bottom-color: var(--brand-edge);
 }
 
 .arch-body blockquote {
@@ -902,7 +1023,7 @@ a.ref:hover {
 
 .note--dailinda {
   padding: 4px 0 4px 22px;
-  border-left: 2px solid var(--brand);
+  border-left: 2px solid var(--brand-edge);
   background: linear-gradient(90deg, var(--brand-wash), transparent 65%);
 }
 
@@ -996,7 +1117,7 @@ a.ref:hover {
   padding: 0;
   background: var(--note-bg);
   border: 1px solid var(--note-line);
-  border-left: 3px solid var(--brand);
+  border-left: 3px solid var(--brand-edge);
   color: var(--note-ink);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.16);
 }
@@ -1150,6 +1271,9 @@ a.ref:hover {
 
 /* ---------- 7. 处置记录 ---------- */
 
+/* 这是档案末尾的「签收栏」：谁写的、什么时候、改过几次。
+   双线分隔是公文体的收束记号，网格比正文更密、字更小，
+   读者扫一眼就知道「正文结束，这里是登记信息」。 */
 .disp {
   max-width: 980px;
   margin: 64px auto 0;
@@ -1160,7 +1284,7 @@ a.ref:hover {
 .disp__title {
   margin: 0 0 18px;
   font: 500 11px/1 var(--mono);
-  letter-spacing: 0.3em;
+  letter-spacing: 0.26em;
   color: var(--ink-3);
 }
 
@@ -1169,7 +1293,7 @@ a.ref:hover {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px;
-  background: var(--line);
+  background: var(--line-2);
   border: 1px solid var(--line);
 }
 
@@ -1280,9 +1404,12 @@ a.ref:hover {
   border-color: rgba(255, 255, 255, 0.55);
 }
 
+/* 争议徽标落在档头蓝条上时，黄字压机构蓝只有 3.5:1。
+   黄是配给色、不能换，蓝条也不能动，所以给徽标自己垫一层深底：
+   黄在近黑上回到 11:1，徽标反而更像一枚盖上去的章。 */
 .seal--band.seal--disputed {
   color: var(--alert);
-  background: rgba(0, 0, 0, 0.18);
+  background: rgba(10, 14, 20, 0.62);
   border-color: rgba(239, 224, 17, 0.7);
 }
 
@@ -1311,7 +1438,7 @@ a.ref:hover {
 }
 
 .poll__bar.is-on {
-  background: var(--brand);
+  background: var(--brand-edge);
 }
 
 .poll--high .poll__val {
@@ -1343,15 +1470,17 @@ table.catalog td {
   border: 1px solid var(--line-2);
   padding: 0;
   text-align: center;
-  height: 30px;
+  /* 矩阵要密，但交叉点是可点的：34px 是「还算矩阵」与「按得中」的折中 */
+  height: 34px;
   background: transparent;
 }
 
 table.catalog thead th {
   height: 32px;
   font: 500 10px/1 var(--mono);
-  letter-spacing: 0.14em;
-  color: var(--brand-ink);
+  letter-spacing: var(--ls-label);
+  /* 表头压在 --surface-3 上，用 ink-3 只有 4.2:1；表头是导航骨架，给足对比 */
+  color: var(--ink-2);
   background: var(--surface-3);
   border-bottom: 1px solid var(--line);
 }
@@ -1359,8 +1488,9 @@ table.catalog thead th {
 table.catalog thead th.is-corner {
   text-align: left;
   padding-left: 10px;
-  color: var(--ink-3);
-  letter-spacing: 0.16em;
+  /* 「学科 ╲ 来源」是读表的钥匙，不能比表头更暗 */
+  color: var(--ink-2);
+  letter-spacing: var(--ls-label);
 }
 
 table.catalog tbody th {
@@ -1389,7 +1519,7 @@ table.catalog td .cell-on {
   justify-content: center;
   width: 100%;
   height: 100%;
-  min-height: 29px;
+  min-height: 33px;
   font: 500 11px/1 var(--mono);
   color: var(--brand-ink);
   text-decoration: none;
@@ -1445,7 +1575,7 @@ table.catalog tr:hover tbody th {
 
 .catalog-legend i.is-on {
   background: color-mix(in srgb, var(--brand) 35%, transparent);
-  border-color: color-mix(in srgb, var(--brand) 45%, transparent);
+  border-color: color-mix(in srgb, var(--brand-edge) 45%, transparent);
 }
 
 .catalog-legend i.is-off {
@@ -1638,7 +1768,7 @@ table.catalog tr:hover tbody th {
 
 .denial__back:hover {
   color: var(--brand-ink);
-  border-bottom-color: var(--brand);
+  border-bottom-color: var(--brand-edge);
 }
 
 /* 行内档号引用（正文里自动转链接 / 缺失标记）
@@ -1649,7 +1779,7 @@ table.catalog tr:hover tbody th {
   letter-spacing: 0.02em;
   color: var(--ink-2);
   text-decoration: none;
-  border-bottom: 1px solid color-mix(in srgb, var(--brand) 30%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-edge) 30%, transparent);
   overflow-wrap: anywhere;
   padding: 0 1px;
   transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
@@ -1658,14 +1788,15 @@ table.catalog tr:hover tbody th {
 .xref:hover {
   color: var(--brand-ink);
   background: var(--brand-wash);
-  border-bottom-color: var(--brand);
+  border-bottom-color: var(--brand-edge);
 }
 
+/* 缺档标记：虚线下划线已经说明「这篇调不出来」，
+   不必再叠 opacity 把字压到读不清（0.85×ink-3 只剩 3.6:1）。 */
 .xref--void {
   color: var(--ink-3);
   border-bottom: 1px dashed var(--line);
   cursor: pointer;
-  opacity: 0.85;
 }
 
 .xref--void:hover,
@@ -1674,7 +1805,6 @@ table.catalog tr:hover tbody th {
   color: var(--ink-2);
   background: var(--alert-wash);
   border-bottom-color: var(--alert);
-  opacity: 1;
 }
 
 /* 档头的归档维度条 */
@@ -1698,11 +1828,14 @@ table.catalog tr:hover tbody th {
   color: var(--ink-3);
 }
 
+.terminal .catalog-empty,
 .catalog-empty {
   margin: 8px 0 0;
   font: 400 10.5px/1.7 var(--mono);
   letter-spacing: 0.04em;
   color: var(--ink-3);
+  text-align: left;
+  max-width: none;
 }
 
 html[data-catalog='open'] {
@@ -1717,7 +1850,7 @@ html[data-catalog='open'] {
   align-items: center;
   justify-content: center;
   padding: 4vh 16px;
-  background: rgba(18, 22, 30, 0.4);
+  background: var(--scrim);
   backdrop-filter: blur(2px);
 }
 
@@ -1729,8 +1862,8 @@ html[data-catalog='open'] {
   overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-top: 3px solid var(--brand);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.22);
+  border-top: 3px solid var(--brand-edge);
+  box-shadow: var(--shadow-3);
 }
 
 .catalog-cell__head {
@@ -1789,7 +1922,7 @@ html[data-catalog='open'] {
 .catalog-cell__close:hover,
 .catalog-cell__close:focus-visible {
   background: var(--brand);
-  border-color: var(--brand);
+  border-color: var(--brand-edge);
   color: #fff;
   outline: none;
 }
@@ -1886,11 +2019,16 @@ html[data-catalog='open'] {
   border-bottom: 1px solid var(--line);
 }
 
-.featured__kicker {
+/* 首页把生成的 Markdown 正文和组件混排在同一个 .terminal 下，
+   `.terminal p`（0,1,1）会压过单类名规则（0,1,0）。
+   凡是渲染成 p / strong / a 的组件元素，都按 .featured__title 的写法
+   加一级父类，把版式权交还给组件。 */
+.featured .featured__kicker {
   margin: 0 0 6px;
   font: 9px/1.2 var(--mono);
   letter-spacing: 0.18em;
   color: var(--brand-ink);
+  text-align: left;
 }
 
 .featured .featured__title {
@@ -1902,7 +2040,7 @@ html[data-catalog='open'] {
   color: var(--ink);
 }
 
-.featured__lead {
+.featured .featured__lead {
   max-width: 32em;
   margin: 0;
   font: 10.5px/1.8 var(--mono);
@@ -1939,7 +2077,7 @@ html[data-catalog='open'] {
 
 .featured__card.is-pinned {
   background: var(--brand-wash);
-  box-shadow: inset 3px 0 0 var(--brand);
+  box-shadow: inset 3px 0 0 var(--brand-edge);
 }
 
 .featured__top {
@@ -1956,7 +2094,7 @@ html[data-catalog='open'] {
 
 .featured__pin {
   padding: 2px 5px;
-  border: 1px solid var(--brand);
+  border: 1px solid var(--brand-edge);
   font: 8px/1 var(--mono);
   letter-spacing: 0.14em;
   color: var(--brand-ink);
@@ -1975,7 +2113,7 @@ html[data-catalog='open'] {
   overflow-wrap: anywhere;
 }
 
-.featured__name {
+.featured .featured__name {
   font: 500 16px/1.5 var(--serif);
   letter-spacing: 0.03em;
   color: var(--ink);
@@ -1999,7 +2137,7 @@ html[data-catalog='open'] {
     display: block;
   }
 
-  .featured__lead {
+  .featured .featured__lead {
     margin-top: 8px;
     text-align: left;
   }
@@ -2048,7 +2186,7 @@ html[data-catalog='open'] {
   display: block;
   width: 100%;
   height: 100%;
-  background: var(--brand);
+  background: var(--brand-edge);
   transform-origin: 0 50%;
   transform: scaleX(0);
   transition: transform 0.16s ease-out;
@@ -2072,7 +2210,7 @@ html[data-catalog='open'] {
 /* ---------- 12.6 术语释义 ---------- */
 
 .term {
-  border-bottom: 1px dotted color-mix(in srgb, var(--brand) 55%, transparent);
+  border-bottom: 1px dotted color-mix(in srgb, var(--brand-edge) 55%, transparent);
   cursor: help;
   transition: background-color 0.16s ease, border-color 0.16s ease;
 }
@@ -2081,7 +2219,7 @@ html[data-catalog='open'] {
 .term:focus-visible {
   outline: none;
   background: var(--brand-wash);
-  border-bottom-color: var(--brand);
+  border-bottom-color: var(--brand-edge);
 }
 
 .term-tip {
@@ -2091,7 +2229,7 @@ html[data-catalog='open'] {
   max-width: calc(100vw - 24px);
   background: var(--surface);
   border: 1px solid var(--line);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1), 0 1px 0 rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-2);
 }
 
 .term-tip__caret {
@@ -2115,10 +2253,6 @@ html[data-catalog='open'] {
   margin-left: -5px;
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-}
-
-[data-theme='dark'] .term-tip {
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
 }
 
 .term-tip__head {
@@ -2227,11 +2361,7 @@ html[data-catalog='open'] {
   background: var(--surface);
   border: 1px solid var(--line);
   border-left: 3px solid var(--alert);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1), 0 1px 0 rgba(0, 0, 0, 0.04);
-}
-
-[data-theme='dark'] .void-tip {
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-2);
 }
 
 .void-tip__caret {
@@ -2364,7 +2494,7 @@ html[data-gate='open'] .gate {
   align-items: center;
   justify-content: center;
   padding: 4vh 16px;
-  background: rgba(18, 22, 30, 0.4);
+  background: var(--scrim);
   backdrop-filter: blur(2px);
 }
 
@@ -2378,8 +2508,8 @@ html[data-gate='open'] .gate__inner {
   overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-top: 3px solid var(--brand);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.22);
+  border-top: 3px solid var(--brand-edge);
+  box-shadow: var(--shadow-3);
 }
 
 html[data-gate='open'] .gate__head {
@@ -2411,7 +2541,7 @@ html[data-gate='open'] .gate__bar {
   display: block;
   flex: none;
   height: 2px;
-  background: var(--brand);
+  background: var(--brand-edge);
   transform: scaleX(0);
   transform-origin: 0 50%;
   transition: transform 0.1s linear;
@@ -2457,7 +2587,7 @@ html[data-gate='done'] .gate {
 
 .gate__btn {
   padding: 10px 16px;
-  border: 1px solid var(--brand);
+  border: 1px solid var(--brand-edge);
   background: var(--brand);
   color: #fff;
   font: 500 11px/1 var(--mono);
@@ -2484,7 +2614,7 @@ html[data-gate='done'] .gate {
 }
 
 .gate__btn--skip:hover {
-  border-color: var(--brand);
+  border-color: var(--brand-edge);
   background: var(--brand-wash);
   color: var(--brand-ink);
   opacity: 1;
@@ -2536,6 +2666,16 @@ html[data-gate='done'] .gate {
   .routebar > i {
     transition: none;
   }
+
+  /* 呼吸灯（页眉信号灯、活跃徽标）也要停：
+     规格要求 reduced-motion 下只留静态边框线。
+     停在「亮」而不是中间态，否则灯看起来像坏了。 */
+  .head-status__dot,
+  .seal--active .seal__dot {
+    animation: none;
+    opacity: 0.9;
+    box-shadow: none;
+  }
   .cfs-page-enter-from,
   .cfs-page-leave-to {
     transform: none;
@@ -2568,6 +2708,9 @@ html[data-gate='done'] .gate {
     letter-spacing: 0.08em;
     gap: 6px;
   }
+  .head-status__text {
+    display: none;
+  }
   .theme-btn__label {
     display: none;
   }
@@ -2596,7 +2739,7 @@ html[data-gate='done'] .gate {
   }
   .filehead__band {
     padding: 10px 16px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
   .filehead__code {
     font-size: 11px;
@@ -2689,20 +2832,22 @@ html[data-gate='done'] .gate {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px 6px 7px;
+  padding: 7px 9px 7px 8px;
   border: 1px solid var(--line);
   background: transparent;
   color: var(--ink-3);
   font: 10px/1 var(--mono);
-  letter-spacing: 0.14em;
+  letter-spacing: var(--ls-label);
   cursor: pointer;
-  transition: color 0.18s ease, border-color 0.18s ease;
+  transition: color 0.18s var(--ease), border-color 0.18s var(--ease),
+    background-color 0.18s var(--ease);
 }
 
 .search-btn:hover,
 .search-btn:focus-visible {
   color: var(--brand-ink);
-  border-color: var(--brand);
+  border-color: var(--brand-edge);
+  background: var(--brand-wash);
   outline: none;
 }
 
@@ -2735,12 +2880,8 @@ html.is-searching {
   justify-content: center;
   align-items: flex-start;
   padding: clamp(16px, 8vh, 96px) 16px 24px;
-  background: rgba(40, 46, 58, 0.38);
+  background: var(--scrim);
   backdrop-filter: blur(3px);
-}
-
-[data-theme='dark'] .search {
-  background: rgba(12, 15, 20, 0.62);
 }
 
 .search__panel {
@@ -2750,12 +2891,8 @@ html.is-searching {
   max-height: min(78vh, 860px);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-top: 2px solid var(--brand);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
-}
-
-[data-theme='dark'] .search__panel {
-  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.5);
+  border-top: 2px solid var(--brand-edge);
+  box-shadow: var(--shadow-3);
 }
 
 .search__bar {
@@ -2848,7 +2985,7 @@ html.is-searching {
 
 .search__item.is-active {
   background: var(--brand-wash);
-  box-shadow: inset 2px 0 0 var(--brand);
+  box-shadow: inset 2px 0 0 var(--brand-edge);
 }
 
 .search__link {
@@ -2960,7 +3097,7 @@ html.is-searching {
 }
 
 .search__chip:hover {
-  border-color: var(--brand);
+  border-color: var(--brand-edge);
   color: var(--brand-ink);
 }
 
@@ -3022,14 +3159,19 @@ html.is-searching {
 
 .foot-feed:hover {
   color: var(--brand-ink);
-  border-bottom-color: var(--brand);
+  border-bottom-color: var(--brand-edge);
 }
 
+/* 订阅说明直接写在首页 Markdown 里，和正文同级，
+   所以要盖过 .terminal p 的 15.5px 宋体 */
+.terminal .feed-sub,
 .feed-sub {
   margin: 18px 0 0;
   font: 400 11px/1.9 var(--mono);
   letter-spacing: 0.06em;
   color: var(--ink-3);
+  text-align: left;
+  max-width: none;
 }
 
 .feed-link {
@@ -3103,12 +3245,8 @@ html.is-cmc-open {
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: rgba(30, 35, 45, 0.58);
+  background: var(--scrim);
   backdrop-filter: blur(4px);
-}
-
-[data-theme='dark'] .cmc {
-  background: rgba(8, 10, 14, 0.72);
 }
 
 .cmc__panel {
@@ -3118,16 +3256,12 @@ html.is-cmc-open {
   max-height: min(90vh, 940px);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-top: 3px solid var(--brand);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
+  border-top: 3px solid var(--brand-edge);
+  box-shadow: var(--shadow-3);
 }
 
 .cmc__panel:focus {
   outline: none;
-}
-
-[data-theme='dark'] .cmc__panel {
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.62);
 }
 
 .cmc__bar {
@@ -3251,7 +3385,7 @@ html.is-cmc-open {
 
 .cmc-option:hover,
 .cmc-option:focus-visible {
-  border-color: var(--brand);
+  border-color: var(--brand-edge);
   background: var(--brand-wash);
   outline: none;
 }
@@ -3304,7 +3438,7 @@ html.is-cmc-open {
 }
 
 .cmc-dots i.is-on {
-  background: var(--brand);
+  background: var(--brand-edge);
   opacity: 1;
 }
 
@@ -3344,7 +3478,7 @@ html.is-cmc-open {
 
 .cmc-btn {
   padding: 10px 16px;
-  border: 1px solid var(--brand);
+  border: 1px solid var(--brand-edge);
   background: var(--brand);
   color: #fff;
   font: 500 11px/1 var(--mono);
@@ -3374,7 +3508,7 @@ html.is-cmc-open {
 .cmc-lock__btn:focus-visible,
 .cmc-state__btn:focus-visible,
 .cmc-quick__btn:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--brand-edge);
   outline-offset: 2px;
 }
 
@@ -3422,7 +3556,7 @@ html.is-cmc-open {
 }
 
 .cmc-radar__seq li.is-done {
-  border-color: var(--brand);
+  border-color: var(--brand-edge);
   background: var(--brand-wash);
 }
 
@@ -3449,7 +3583,7 @@ html.is-cmc-open {
 }
 
 .cmc-radar:focus-visible .cmc-radar__svg {
-  border-color: var(--brand);
+  border-color: var(--brand-edge);
 }
 
 .cmc-radar__ring {
@@ -3464,7 +3598,7 @@ html.is-cmc-open {
 
 .cmc-radar__ring.is-core {
   fill: var(--brand-wash);
-  stroke: var(--brand);
+  stroke: var(--brand-edge);
 }
 
 .cmc-radar__axis {
@@ -3479,13 +3613,13 @@ html.is-cmc-open {
 }
 
 .cmc-radar__sweep line {
-  stroke: var(--brand);
+  stroke: var(--brand-edge);
   stroke-width: 1.2;
   opacity: 0.5;
 }
 
 .cmc-radar__wedge {
-  fill: var(--brand);
+  fill: var(--brand-edge);
   opacity: 0.07;
 }
 
@@ -3502,7 +3636,7 @@ html.is-cmc-open {
 
 .cmc-radar__trail {
   fill: none;
-  stroke: var(--brand);
+  stroke: var(--brand-edge);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -3510,7 +3644,7 @@ html.is-cmc-open {
 }
 
 .cmc-radar__cursor {
-  fill: var(--brand);
+  fill: var(--brand-edge);
 }
 
 .cmc-radar__time {
@@ -3532,7 +3666,7 @@ html.is-cmc-open {
 .cmc-radar__bar i {
   display: block;
   height: 100%;
-  background: var(--brand);
+  background: var(--brand-edge);
   transition: width 0.1s linear;
 }
 
@@ -3598,7 +3732,7 @@ html.is-cmc-open {
 }
 
 .cmc-cert__signet {
-  color: var(--brand);
+  color: var(--brand-edge);
 }
 
 .cmc-cert__kicker {
@@ -3618,7 +3752,7 @@ html.is-cmc-open {
 .cmc-cert__tag {
   margin-left: auto;
   padding: 4px 6px;
-  border: 1px solid var(--brand);
+  border: 1px solid var(--brand-edge);
   font: 9px/1 var(--mono);
   letter-spacing: 0.16em;
   color: var(--brand-ink);
@@ -3698,7 +3832,7 @@ html.is-cmc-open {
   margin: 28px 0 0;
   padding: 16px 18px;
   border: 1px solid var(--line);
-  border-left: 3px solid var(--brand);
+  border-left: 3px solid var(--brand-edge);
   background: var(--brand-wash);
 }
 
@@ -3728,7 +3862,7 @@ html.is-cmc-open {
 
 .cmc-lock__btn {
   padding: 8px 14px;
-  border: 1px solid var(--brand);
+  border: 1px solid var(--brand-edge);
   background: var(--brand);
   color: #fff;
   font: 500 10.5px/1 var(--mono);
@@ -3775,7 +3909,7 @@ html.is-cmc-open {
 }
 
 .cmc-state__btn:hover {
-  border-color: var(--brand);
+  border-color: var(--brand-edge);
 }
 
 /* 首页快速测试 */
@@ -3794,7 +3928,7 @@ html.is-cmc-open {
   align-items: flex-start;
   gap: 4px;
   padding: 10px 14px;
-  border: 1px solid var(--brand);
+  border: 1px solid var(--brand-edge);
   background: var(--brand-wash);
   color: var(--ink);
   text-align: left;
@@ -4003,7 +4137,7 @@ html[data-boot='failed'] .cfs-boot {
 .boot__tag {
   font: 9px/1 var(--mono);
   letter-spacing: 0.22em;
-  color: rgba(198, 206, 217, 0.38);
+  color: rgba(198, 206, 217, 0.62);
 }
 
 .boot__loading {
@@ -4041,7 +4175,7 @@ html[data-boot='failed'] .cfs-boot {
 }
 
 .boot__spinner-arc {
-  stroke: var(--brand);
+  stroke: var(--brand-edge);
   stroke-linecap: round;
   stroke-dasharray: 32 82;
 }
@@ -4073,7 +4207,7 @@ html[data-boot='failed'] .cfs-boot {
 .boot__cursor {
   width: 1px;
   height: 14px;
-  background: var(--brand);
+  background: var(--brand-edge);
   animation: cfs-boot-cursor 1s steps(2) infinite;
 }
 
@@ -4123,7 +4257,7 @@ html[data-boot='failed'] .cfs-boot {
   margin: 0;
   font: 9px/1.2 var(--mono);
   letter-spacing: 0.28em;
-  color: rgba(198, 206, 217, 0.45);
+  color: rgba(198, 206, 217, 0.66);
 }
 
 .boot__title {
@@ -4148,7 +4282,7 @@ html[data-boot='failed'] .cfs-boot {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--brand);
+  background: var(--brand-edge);
   box-shadow: 0 0 9px rgba(46, 117, 182, 0.7);
 }
 
@@ -4156,13 +4290,13 @@ html[data-boot='failed'] .cfs-boot {
   margin: 0;
   font: 9px/1.6 var(--mono);
   letter-spacing: 0.12em;
-  color: rgba(198, 206, 217, 0.32);
+  color: rgba(198, 206, 217, 0.6);
 }
 
 .boot__enter {
   margin-top: 20px;
   padding: 11px 22px;
-  border: 1px solid var(--brand);
+  border: 1px solid var(--brand-edge);
   background: transparent;
   color: #dce6f2;
   font: 500 11px/1 var(--mono);
@@ -4175,7 +4309,7 @@ html[data-boot='failed'] .cfs-boot {
 .boot__enter:focus-visible {
   background: var(--brand);
   color: #fff;
-  border-color: var(--brand);
+  border-color: var(--brand-edge);
   outline: none;
 }
 
@@ -4187,9 +4321,9 @@ html[data-boot='failed'] .cfs-boot {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  font: 8px/1.4 var(--mono);
+  font: 8.5px/1.4 var(--mono);
   letter-spacing: 0.14em;
-  color: rgba(198, 206, 217, 0.24);
+  color: rgba(198, 206, 217, 0.6);
 }
 
 @media (max-width: 720px) {

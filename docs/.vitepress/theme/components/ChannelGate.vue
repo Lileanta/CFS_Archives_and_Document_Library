@@ -105,12 +105,15 @@ onMounted(() => {
   font: 500 11px/1 var(--mono);
   letter-spacing: 0.16em;
   cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
 }
 
+/* hover 要把实色按钮「压深」，不能换成 --brand-ink：
+   那是文字用的墨，夜间是浅蓝，白字压上去只剩 2.1:1。 */
 .channel-gate__btn:hover,
 .channel-gate__btn:focus-visible {
-  background: var(--brand-ink);
-  border-color: var(--brand-ink);
+  background: color-mix(in srgb, var(--brand) 82%, #000);
+  border-color: color-mix(in srgb, var(--brand) 82%, #000);
   outline: none;
 }
 

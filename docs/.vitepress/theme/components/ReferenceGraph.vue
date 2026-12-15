@@ -706,6 +706,8 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
+/* 图上浮层压在近黑画布上，不能用为纸面调的 --ink-*；
+   这里按画布底色重算一组墨阶（与 GraphLayout 的 --g-ink-* 同级）。 */
 .refgraph__hover {
   position: absolute;
   left: 18px;
@@ -715,12 +717,12 @@ onBeforeUnmount(() => {
   gap: 4px;
   max-width: min(360px, calc(100% - 36px));
   padding: 10px 12px;
-  border: 1px solid var(--line);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(6, 11, 17, 0.82);
   pointer-events: none;
   font: 10px/1.5 var(--mono);
   letter-spacing: 0.03em;
-  color: var(--ink-3);
+  color: #aebccb;
 }
 
 .refgraph__hover strong {
@@ -730,12 +732,12 @@ onBeforeUnmount(() => {
 }
 
 .refgraph__hover span {
-  color: var(--ink-3);
+  color: #aebccb;
 }
 
 .refgraph__hover small {
   font-size: 9px;
-  color: rgba(255, 255, 255, 0.32);
+  color: #8c9bab;
   overflow-wrap: anywhere;
 }
 
@@ -757,16 +759,19 @@ onBeforeUnmount(() => {
   min-width: 30px;
   height: 30px;
   padding: 0 8px;
-  border: 1px solid var(--line);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(6, 11, 17, 0.86);
-  color: var(--ink-2);
+  color: #ccd7e3;
   font: 12px/1 var(--mono);
   cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
 }
 
-.refgraph__controls button:hover {
-  border-color: var(--brand);
-  color: var(--brand-ink);
+.refgraph__controls button:hover,
+.refgraph__controls button:focus-visible {
+  border-color: #7fa7c7;
+  color: #fff;
+  outline: none;
 }
 
 .refgraph__controls button.is-text {
