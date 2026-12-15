@@ -9,7 +9,6 @@ import RouteProgress from './RouteProgress.vue'
 import EntryGate from './EntryGate.vue'
 import SiteSearch from './SiteSearch.vue'
 import BootSequence from './BootSequence.vue'
-import ChannelRail from './ChannelRail.vue'
 </script>
 
 <template>
@@ -19,7 +18,6 @@ import ChannelRail from './ChannelRail.vue'
   <TermPopover />
   <VoidNotice />
   <BootSequence />
-  <ChannelRail />
 
   <div class="vault">
     <header class="vault__head">

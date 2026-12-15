@@ -124,7 +124,16 @@
 
 - 人联（HP）：人类政治联合体。疆域最大，内部成员国众多。
 - 王庭环邦（CR）：扩张主义势力。热衷维度断层武器化。
-- 纷争之海（SF）：城邦联合体。零线折叠器技术最激进。
+- 纷争之海：不是一个单一势力码，而是由多个势力圈组成的区域。旧码 SF 已停用。
+- 势力圈：纷争之海的政治单位；同一个圈可以包含多个成员实体，也可以一名多称。当前有：
+  - The Vanward Compact（VN）：布里维尔公社。
+  - Lerial Principality（LP）：勒里尔公国。零线折叠器技术最激进。
+  - Smodia Empire（SE）：斯莫德亚帝国。
+  - The Unbounded Lands（UB）：克里曼州／生物种族自治区／钝化无管制区。
+  - Changzhou Consolidated State（CC）：长州统合。
+  - The Bygone Commonwealth（BC）：旧郡／长虹方案体。
+  - Faestinric Republic（FR）：法辛里克共和国。
+  - Thysian Commonwealth（TC）：塔莫希斯王国／诺丁希斯王国。
 - 阿拉克抵抗阵线（AR）：乱磁海中的游牧文明。与乱磁共生的结艺文明。
 - 链菌（LN）：群体意识生物网络。个体称"节点"。
 - 古神（GO）：源自集体意识投射的古老存在。以"注意"为联系方式。

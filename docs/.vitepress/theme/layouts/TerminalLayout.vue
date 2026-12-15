@@ -63,6 +63,14 @@ onMounted(() => {
           引用链图
         </a>
       </div>
+
+      <div class="channel-cta">
+        <a class="channel-pill" :href="withBase('/channel/ic-01.html')" aria-label="进入内部频道">
+          <i aria-hidden="true" />
+          <span>内部频道</span>
+          <small>IC-01 / IC-02</small>
+        </a>
+      </div>
     </header>
 
     <CmcGate ref="gate" mode="quick" />
@@ -145,6 +153,47 @@ onMounted(() => {
 .graph-entry:hover,
 .graph-entry:focus-visible {
   border-color: var(--brand);
+  color: var(--brand-ink);
+  outline: none;
+}
+
+.channel-cta {
+  margin-top: 12px;
+}
+
+.channel-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  text-decoration: none;
+  font: 500 11px/1.3 var(--mono);
+  letter-spacing: 0.08em;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.channel-pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: 0 0 6px rgba(46, 117, 182, 0.45);
+}
+
+.channel-pill small {
+  font: 9px/1.3 var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+
+.channel-pill:hover,
+.channel-pill:focus-visible {
+  border-color: var(--brand);
+  background: var(--brand-wash);
   color: var(--brand-ink);
   outline: none;
 }
