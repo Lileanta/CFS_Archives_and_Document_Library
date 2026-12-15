@@ -10,14 +10,18 @@ const NODE_H = 34
 const CLUSTER_GAP_X = 80
 const CLUSTER_GAP_Y = 84
 const PAD = 42
+const PER_RING = 6
+const CENTER_CLEAR = 34
 
-const DISC_ORDER = ['ADM', 'BIO', 'COS', 'ENG', 'MAT', 'PHY']
+const DISC_ORDER = ['ADM', 'BIO', 'COS', 'ENG', 'INF', 'MAT', 'MIL', 'PHY']
 const DISC_COLOR: Record<string, string> = {
   ADM: '#c59a6b',
   BIO: '#7fb08a',
   COS: '#8ea5e2',
   ENG: '#b3a183',
+  INF: '#9b8fc9',
   MAT: '#d08f72',
+  MIL: '#b57b7b',
   PHY: '#72b4c9',
 }
 const MISSING_COLOR = '#8f98a6'
@@ -42,7 +46,6 @@ interface Cluster {
   y: number
   w: number
   h: number
-  ring: number
 }
 
 interface Layout {
@@ -78,33 +81,87 @@ function makeRandom(seed: number) {
 }
 
 /**
- * 同一文件夹的卡片放在一个圆环上，圆心留给文件夹名。
- * 半径从最小可行值向上试，直到所有卡片的轴对齐包围盒不再相交。
+ * 同一文件夹的卡片按圆环分层排布，圆心留给文件夹名。
+ * 每层最多 PER_RING 张；多出来的卡片进入外圈，并相对内圈错开半个间隔。
+ * 每个环的半径从最小可行值向上试，直到环内、环间和圆心标签都不相交。
  */
-function ringRadius(count: number) {
-  if (count <= 1) return 90
-  const gap = 8
-  let r = 80
-  while (r < 1400) {
+function cardsOverlap(ax: number, ay: number, bx: number, by: number) {
+  return Math.abs(ax - bx) < NODE_W + 8 && Math.abs(ay - by) < NODE_H + 8
+}
+
+function centerBlocked(x: number, y: number) {
+  return Math.abs(x) < NODE_W / 2 + CENTER_CLEAR && Math.abs(y) < NODE_H / 2 + CENTER_CLEAR
+}
+
+function positionsOnRing(count: number, radius: number, offset: number) {
+  return Array.from({ length: count }, (_, i) => {
+    const angle = -Math.PI / 2 + (i * Math.PI * 2) / count + offset
+    return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius }
+  })
+}
+
+function findRing(
+  count: number,
+  offset: number,
+  existing: Array<{ x: number; y: number }>,
+  start: number
+) {
+  let radius = start
+  while (radius < 2200) {
+    const positions = positionsOnRing(count, radius, offset)
     let ok = true
-    for (let i = 0; i < count && ok; i++) {
-      const a = -Math.PI / 2 + (i * Math.PI * 2) / count
-      const ax = Math.cos(a) * r
-      const ay = Math.sin(a) * r
-      for (let j = i + 1; j < count; j++) {
-        const b = -Math.PI / 2 + (j * Math.PI * 2) / count
-        const bx = Math.cos(b) * r
-        const by = Math.sin(b) * r
-        if (Math.abs(ax - bx) < NODE_W + gap && Math.abs(ay - by) < NODE_H + gap) {
+    for (let i = 0; i < positions.length && ok; i++) {
+      const p = positions[i]
+      if (centerBlocked(p.x, p.y)) {
+        ok = false
+        break
+      }
+      for (const e of existing) {
+        if (cardsOverlap(p.x, p.y, e.x, e.y)) {
+          ok = false
+          break
+        }
+      }
+      if (!ok) break
+      for (let j = 0; j < i; j++) {
+        if (cardsOverlap(p.x, p.y, positions[j].x, positions[j].y)) {
           ok = false
           break
         }
       }
     }
-    if (ok) return Math.max(100, r)
-    r += 4
+    if (ok) return { radius, positions }
+    radius += 4
   }
-  return 1400
+  return { radius: 2200, positions: positionsOnRing(count, 2200, offset) }
+}
+
+function layoutRings(count: number) {
+  const rings: number[] = []
+  for (let left = count; left > 0; left -= PER_RING) {
+    rings.push(Math.min(PER_RING, left))
+  }
+
+  const positions: Array<{ x: number; y: number }> = []
+  let existing: Array<{ x: number; y: number }> = []
+  let previous = 0
+  let maxRadius = 0
+
+  rings.forEach((ringCount, index) => {
+    const offset = index % 2 === 1 ? Math.PI / ringCount : 0
+    const start = index === 0 ? 90 : previous + 40
+    const found = findRing(ringCount, offset, existing, start)
+    positions.push(...found.positions)
+    existing = existing.concat(found.positions)
+    previous = found.radius
+    maxRadius = Math.max(maxRadius, found.radius)
+  })
+
+  return {
+    positions,
+    w: maxRadius * 2 + NODE_W,
+    h: maxRadius * 2 + NODE_H,
+  }
 }
 
 function makeParticles(
@@ -163,12 +220,10 @@ function buildLayout(data: GraphData, columnCount: number): Layout {
   let maxH = 0
   const sized = groups.map((group) => {
     const n = group.nodes.length
-    const ring = ringRadius(n)
-    const w = ring * 2 + NODE_W
-    const h = ring * 2 + NODE_H
-    maxW = Math.max(maxW, w)
-    maxH = Math.max(maxH, h)
-    return { ...group, ring, w, h }
+    const ringLayout = layoutRings(n)
+    maxW = Math.max(maxW, ringLayout.w)
+    maxH = Math.max(maxH, ringLayout.h)
+    return { ...group, ringLayout, w: ringLayout.w, h: ringLayout.h }
   })
 
   const cellW = maxW + CLUSTER_GAP_X
@@ -188,11 +243,11 @@ function buildLayout(data: GraphData, columnCount: number): Layout {
     const color = group.nodes.length ? nodeColor(group.nodes[0]) : MISSING_COLOR
     const count = group.nodes.length
     const nodes: LayoutNode[] = group.nodes.map((node, i) => {
-      const angle = -Math.PI / 2 + (i * Math.PI * 2) / count
+      const position = group.ringLayout.positions[i]
       return {
         ...node,
-        x: cx + Math.cos(angle) * group.ring,
-        y: cy + Math.sin(angle) * group.ring,
+        x: cx + position.x,
+        y: cy + position.y,
         clusterKey: group.key,
         color: nodeColor(node),
       }
@@ -209,7 +264,6 @@ function buildLayout(data: GraphData, columnCount: number): Layout {
       y: cy,
       w: group.w,
       h: group.h,
-      ring: group.ring,
     })
   })
 
