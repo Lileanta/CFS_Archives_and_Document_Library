@@ -4,6 +4,7 @@ import { useData, withBase, Content } from 'vitepress'
 import FileHeader from '../components/FileHeader.vue'
 import DispositionRecord from '../components/DispositionRecord.vue'
 import CmcGate from '../components/CmcGate.vue'
+import ReadingResume from '../components/ReadingResume.vue'
 import { disciplineName, sourceName } from '../lib/archive'
 import { hasClearance } from '../lib/cmc'
 
@@ -90,5 +91,6 @@ onMounted(() => {
     <DispositionRecord :fm="frontmatter" :data-pagefind-ignore="cmcThreshold > 0 ? '' : null" />
 
     <CmcGate ref="gate" :threshold="cmcThreshold" mode="doc" />
+    <ReadingResume :locked="locked || ssrLocked" />
   </article>
 </template>

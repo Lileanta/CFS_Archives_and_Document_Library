@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useData, withBase, Content } from 'vitepress'
 import Signet from '../components/Signet.vue'
 import CmcGate from '../components/CmcGate.vue'
+import ReadingTrail from '../components/ReadingTrail.vue'
 import { data as entries } from '../data/entries.data'
 import { hasClearance } from '../lib/cmc'
 
@@ -74,6 +75,8 @@ onMounted(() => {
     </header>
 
     <CmcGate ref="gate" mode="quick" />
+
+    <ReadingTrail />
 
     <Content />
   </div>
