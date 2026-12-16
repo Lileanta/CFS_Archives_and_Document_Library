@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { withBase } from 'vitepress'
+import { withBase, useRouter } from 'vitepress'
 import type { GraphData, GraphEdge, GraphNode } from '../data/graph.data'
 
 const props = defineProps<{ data: GraphData }>()
+const router = useRouter()
 
 const NODE_W = 132
 const NODE_H = 34
@@ -353,7 +354,10 @@ function shortTitle(title: string) {
 
 function openNode(node: LayoutNode) {
   if (suppressClick || node.missing || !node.url) return
-  window.location.href = withBase(node.url)
+  const url = withBase(node.url)
+  router.go(url).catch(() => {
+    window.location.href = url
+  })
 }
 
 const hovered = computed(() => layout.value.nodes.find((node) => node.id === hoverId.value) ?? null)

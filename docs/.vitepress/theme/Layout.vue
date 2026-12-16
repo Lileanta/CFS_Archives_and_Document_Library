@@ -7,6 +7,7 @@ import ChannelLayout from './layouts/ChannelLayout.vue'
 import SubmitLayout from './layouts/SubmitLayout.vue'
 import GraphLayout from './layouts/GraphLayout.vue'
 import VaultChrome from './components/VaultChrome.vue'
+import PageTransition from './components/PageTransition.vue'
 import Signet from './components/Signet.vue'
 
 const { frontmatter, page } = useData()
@@ -49,4 +50,5 @@ const viewKey = computed(() => page.value.relativePath)
       </div>
     </Transition>
   </VaultChrome>
+  <PageTransition />
 </template>
