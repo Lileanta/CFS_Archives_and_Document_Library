@@ -468,7 +468,8 @@ function shouldSuppress(target: URL) {
 }
 
 function isScreeningPath(pathname: string) {
-  return pathname.replace(/\/index\.html$/, '/') === withBase('/screen.html')
+  const path = pathname.replace(/\/index\.html$/, '/')
+  return path === withBase('/screen.html') || path === withBase('/screen')
 }
 
 function onBeforeRouteChange(to: string) {

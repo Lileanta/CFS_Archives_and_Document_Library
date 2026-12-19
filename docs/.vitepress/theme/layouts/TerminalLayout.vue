@@ -63,7 +63,7 @@ onMounted(() => {
           <i aria-hidden="true" />
           引用链图
         </a>
-        <a class="screening-entry" :href="withBase('/screen.html')" aria-label="打开 CMC 频谱筛查">
+        <a class="screening-entry" :href="withBase('/screen')" aria-label="打开 CMC 频谱筛查">
           <i aria-hidden="true" />
           CMC 筛查
         </a>
