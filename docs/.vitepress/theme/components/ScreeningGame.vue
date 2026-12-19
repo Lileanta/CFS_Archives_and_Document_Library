@@ -9,6 +9,8 @@ import {
   reportForRound,
   runCheat,
   runNormal,
+  THEORETICAL_CHEAT_RATE,
+  THEORETICAL_STANDARD_RATE,
   uidFromSamples,
   type CheatResult,
   type ElementCodeSet,
@@ -48,6 +50,7 @@ const currentRound = ref<RoundResult | null>(null)
 const cheatResult = ref<CheatResult | null>(null)
 const drawerOpen = ref(false)
 const cheatWarning = ref<0 | 1 | 2>(0)
+const hitDetailLevel = ref<number | null>(null)
 const cardStats = reactive<Record<number, CardStat>>({})
 const batchIndex = ref(0)
 const batchStats = reactive({
@@ -171,16 +174,68 @@ const cardsOverview = computed(() => {
 })
 const batchRoundLabel = computed(() => (batchIndex.value > 100 ? 100 : Math.max(2, batchIndex.value)))
 
+const THEORY_STANDARD_YI = (1 / THEORETICAL_STANDARD_RATE / 1e8).toFixed(1)
+const THEORY_CHEAT_PERCENT = (THEORETICAL_CHEAT_RATE * 100).toFixed(2)
 const MODE_OPTIONS = [
-  { level: 0 as const, name: '标准', probability: '15位 · 理论≈1/100亿 / UID' },
-  { level: 1 as const, name: 'CHEAT I', probability: '7位 · 理论≈1% / UID' },
-  { level: 2 as const, name: 'CHEAT II', probability: '7位/99叉 · 理论≈1% / UID' },
+  {
+    level: 0 as const,
+    name: '标准',
+    probability: `14/15/16位 · 理论≈1/${THEORY_STANDARD_YI}亿 / UID`,
+  },
+  {
+    level: 1 as const,
+    name: 'CHEAT I',
+    probability: `6/7/8位 · 理论≈${THEORY_CHEAT_PERCENT}% / UID`,
+  },
+  {
+    level: 2 as const,
+    name: 'CHEAT II',
+    probability: `6/7/8位/99叉 · 理论≈${THEORY_CHEAT_PERCENT}% / UID`,
+  },
 ]
 const cheatModes = MODE_OPTIONS.filter((mode) => mode.level > 0)
 const standardMode = MODE_OPTIONS[0]
 const warningMode = computed(() =>
   cheatWarning.value > 0 ? MODE_OPTIONS.find((mode) => mode.level === cheatWarning.value) : null
 )
+const hitEvents = computed(
+  () => cheatResult.value?.events ?? currentRound.value?.events ?? []
+)
+const hitDetailTitle = computed(() =>
+  hitDetailLevel.value === 0 ? '全部命中元素' : `E${hitDetailLevel.value} 命中元素`
+)
+const hitGroups = computed(() => {
+  const level = hitDetailLevel.value
+  if (level === null) return []
+  const grouped = new Map<number, Map<number, number>>()
+  const uidSets = new Map<number, Set<string>>()
+  for (const event of hitEvents.value) {
+    if (level > 0 && event.e !== level) continue
+    const byElement = grouped.get(event.e) ?? new Map<number, number>()
+    byElement.set(event.z, (byElement.get(event.z) ?? 0) + 1)
+    grouped.set(event.e, byElement)
+    const uids = uidSets.get(event.e) ?? new Set<string>()
+    uids.add(event.uid)
+    uidSets.set(event.e, uids)
+  }
+  return [...grouped.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([eventLevel, byElement]) => {
+      const items = [...byElement.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+        .map(([atomicNumber, count]) => ({
+          z: atomicNumber,
+          element: ELEMENTS.find((item) => item.z === atomicNumber),
+          count,
+        }))
+      return {
+        level: eventLevel,
+        uidCount: uidSets.get(eventLevel)?.size ?? 0,
+        total: items.reduce((sum, item) => sum + item.count, 0),
+        items,
+      }
+    })
+})
 
 function easeInOut(x: number) {
   const t = Math.max(0, Math.min(1, x))
@@ -818,6 +873,7 @@ function restartSampling() {
     raf = 0
   }
   drawerOpen.value = false
+  hitDetailLevel.value = null
   currentRound.value = null
   cheatResult.value = null
   raw.value = Array(UID_LENGTH).fill(Number.NaN)
@@ -847,6 +903,10 @@ function showCheatWarning(level: 1 | 2) {
   cheatWarning.value = level
 }
 
+function openHitDetails(level = 0) {
+  hitDetailLevel.value = level
+}
+
 function startBatch() {
   if (!cheatResult.value || regime.value === 0) return
   drawerOpen.value = false
@@ -857,7 +917,9 @@ function startBatch() {
   batchStats.resonant = first.resonantUids
   batchStats.yuneng = first.yunengUids
   batchStats.eCounts = new Array(13).fill(0)
-  if (first.e > 0) batchStats.eCounts[first.e] += 1
+  first.eCounts.forEach((count, e) => {
+    if (e >= 1) batchStats.eCounts[e] += count
+  })
   cancelBatch()
   batchTimer = window.setInterval(() => {
     const result = cheatResult.value
@@ -867,7 +929,9 @@ function startBatch() {
     batchStats.total += result.factor + 1
     batchStats.resonant += record.resonantUids
     batchStats.yuneng += record.yunengUids
-    if (record.e > 0) batchStats.eCounts[record.e] += 1
+    record.eCounts.forEach((count, e) => {
+      if (e >= 1) batchStats.eCounts[e] += count
+    })
     batchIndex.value += 1
     if (batchIndex.value > 100) finishBatch()
   }, 36)
@@ -983,7 +1047,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <p class="sc-toolbar__note">
-        理论概率为均匀 UID 名义值；实际以抽样为准。
+        理论按当前分段码长（14/15/16 或 6/7/8 位）、均匀 UID 名义值计算；实际以抽样为准。
       </p>
       <div
         v-if="warningMode"
@@ -995,7 +1059,7 @@ onBeforeUnmount(() => {
         <button class="sc-cheat-warning__close" type="button" aria-label="关闭提示" @click="cheatWarning = 0">×</button>
         <p class="sc-cheat-warning__title">此为概率升级模式</p>
         <p class="sc-cheat-warning__text">
-          {{ warningMode.name }}：元素码匹配 7 位，{{ warningMode.level === 2 ? '衍生因子 99' : '衍生因子 9' }}，理论基础共振约 1% / UID。不是标准筛查。
+          {{ warningMode.name }}：元素码匹配 {{ warningMode.level === 2 ? '6/7/8 位，衍生因子 99' : '6/7/8 位，衍生因子 9' }}，理论基础共振约 {{ THEORY_CHEAT_PERCENT }}% / UID。不是标准筛查。
         </p>
         <p class="sc-cheat-warning__hint">
           请<strong>双击</strong>顶部 <strong>{{ warningMode.name }}</strong> 框进入。
@@ -1064,9 +1128,10 @@ onBeforeUnmount(() => {
 
         <ScreeningChain :chain="currentRound?.chain" :factor="9" />
 
-        <div v-if="report" class="sc-report">
+        <div v-if="report" class="sc-report sc-report--clickable" @click="openHitDetails(0)">
           <p v-for="line in report.lines" :key="line" class="sc-report__line">{{ line }}</p>
           <p v-if="report.civilian" class="sc-report__coda">平民的CMC并非不存在，而是频段孤儿化。</p>
+          <p class="sc-report__hint">点击本区域查看命中的元素。</p>
         </div>
 
         <ScreeningCards
@@ -1111,7 +1176,7 @@ onBeforeUnmount(() => {
           <p class="sc-kicker">BATCH SCREENING COMPLETE · REGIME 0{{ regime }}</p>
           <h2>统计结论</h2>
         </div>
-        <div v-if="cheatStats" class="sc-freq">
+        <div v-if="cheatStats" class="sc-freq" @click="openHitDetails(0)">
           <div>
             <span>实证频率</span>
             <strong>{{ cheatStats.frequency.toFixed(2) }}%</strong>
@@ -1119,22 +1184,30 @@ onBeforeUnmount(() => {
           </div>
           <div>
             <span>理论频率</span>
-            <strong>≈ 1.00%</strong>
+            <strong>≈ {{ THEORY_CHEAT_PERCENT }}%</strong>
             <small>基于均匀随机 UID</small>
           </div>
         </div>
-        <div v-if="cheatStats" class="sc-report">
+        <div v-if="cheatStats" class="sc-report sc-report--clickable" @click="openHitDetails(0)">
           <p class="sc-report__line">
-            送筛{{ cheatStats.total }}例，共振{{ cheatStats.resonant }}例，频率{{ cheatStats.frequency.toFixed(2) }}%。理论值约1%。
+            送筛{{ cheatStats.total }}例，共振{{ cheatStats.resonant }}例，频率{{ cheatStats.frequency.toFixed(2) }}%。理论值约{{ THEORY_CHEAT_PERCENT }}%。
           </p>
-          <p class="sc-report__line">E 级分布：{{ cheatStats.eParts.join(' ') || '无命中' }}</p>
+          <p class="sc-report__line">E 级分布（按命中 UID 计，含子代）：{{ cheatStats.eParts.join(' ') || '无命中' }}</p>
           <p class="sc-report__line">驭能命中：{{ cheatStats.yuneng }} 例</p>
           <p v-if="regime === 2" class="sc-report__line">
             E3 {{ cheatStats.eCounts[3] }} 例 · 驭能命中 {{ cheatStats.yuneng }} 例（并列档位）
           </p>
           <p class="sc-report__small">理论频率基于均匀随机UID，不隐藏偏差。</p>
+          <p class="sc-report__hint">点击本区域查看命中的元素；点击 E 级可按层筛选。</p>
           <dl v-if="regime === 2" class="sc-e-table">
-            <div v-for="e in 12" :key="e">
+            <div
+              v-for="e in 12"
+              :key="e"
+              class="sc-e-table__cell"
+              role="button"
+              tabindex="0"
+              @click.stop="openHitDetails(e)"
+            >
               <dt>E{{ e }}</dt>
               <dd>{{ cheatStats.eCounts[e] }}</dd>
             </div>
@@ -1156,6 +1229,40 @@ onBeforeUnmount(() => {
       :regime="regime"
       @close="drawerOpen = false"
     />
+
+    <div
+      v-if="hitDetailLevel !== null"
+      class="sc-hit-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="命中元素"
+      @click.self="hitDetailLevel = null"
+    >
+      <div class="sc-hit-modal__panel">
+        <button class="sc-hit-modal__close" type="button" aria-label="关闭命中元素" @click="hitDetailLevel = null">×</button>
+        <p class="sc-hit-modal__kicker">HIT ELEMENTS</p>
+        <h3>{{ hitDetailTitle }}</h3>
+        <p class="sc-hit-modal__lead">按元素汇总本次命中项；同一 UID 可同时命中多个元素，E 级 UID 计数与元素命中项数可能不同。</p>
+        <div v-if="hitGroups.length" class="sc-hit-modal__groups">
+          <section v-for="group in hitGroups" :key="group.level">
+            <h4>
+              E{{ group.level }}
+              <small>{{ group.uidCount }} UID · {{ group.total }} 项</small>
+            </h4>
+            <ul>
+              <li v-for="item in group.items" :key="item.z">
+                <span>
+                  {{ String(item.z).padStart(3, '0') }} · {{ item.element?.name ?? item.z }}
+                  <small>{{ item.element?.symbol }}</small>
+                </span>
+                <b>×{{ item.count }}</b>
+              </li>
+            </ul>
+          </section>
+        </div>
+        <p v-else class="sc-hit-modal__empty">本次没有元素命中。</p>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -1506,6 +1613,16 @@ onBeforeUnmount(() => {
   background: var(--surface-2);
 }
 
+.sc-report--clickable {
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.sc-report--clickable:hover,
+.sc-report--clickable:focus-visible {
+  border-color: var(--brand);
+}
+
 .sc-report__line {
   margin: 0 0 8px;
   color: var(--ink);
@@ -1524,6 +1641,15 @@ onBeforeUnmount(() => {
   border-top: 1px solid var(--line-2);
   color: var(--ink);
   font: 400 14px/1.8 var(--serif);
+}
+
+.sc-report__hint {
+  margin: 14px 0 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-2);
+  color: var(--brand-ink);
+  font: 400 9px/1.6 var(--mono);
+  letter-spacing: 0.03em;
 }
 
 .sc-result-actions {
@@ -1611,6 +1737,7 @@ onBeforeUnmount(() => {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   margin: 0 0 16px;
+  cursor: pointer;
 }
 
 .sc-freq div {
@@ -1650,10 +1777,129 @@ onBeforeUnmount(() => {
   border: 1px solid var(--line-2);
 }
 
+.sc-e-table__cell {
+  cursor: pointer;
+}
+
+.sc-e-table__cell:hover,
+.sc-e-table__cell:focus-visible {
+  border-color: var(--brand) !important;
+  background: var(--brand-wash);
+  outline: none;
+}
+
 .sc-e-table dd {
   margin: 5px 0 0;
   color: var(--ink);
   font: 500 12px/1 var(--mono);
+}
+
+.sc-hit-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 480;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(5, 10, 16, 0.66);
+}
+
+.sc-hit-modal__panel {
+  position: relative;
+  width: min(620px, 100%);
+  max-height: 88vh;
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+}
+
+.sc-hit-modal__close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font: 22px/1 var(--mono);
+  cursor: pointer;
+}
+
+.sc-hit-modal__kicker {
+  margin: 0 0 8px;
+  color: var(--ink-3);
+  font: 500 8.5px/1 var(--mono);
+  letter-spacing: 0.14em;
+}
+
+.sc-hit-modal__panel h3 {
+  margin: 0;
+  color: var(--ink);
+  font: 600 24px/1.3 var(--serif);
+  letter-spacing: 0.04em;
+}
+
+.sc-hit-modal__lead {
+  margin: 12px 0 18px;
+  color: var(--ink-2);
+  font: 400 10px/1.7 var(--mono);
+}
+
+.sc-hit-modal__groups section {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-2);
+}
+
+.sc-hit-modal__groups h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--brand-ink);
+  font: 600 13px/1 var(--mono);
+}
+
+.sc-hit-modal__groups h4 small {
+  color: var(--ink-3);
+  font: 400 8.5px/1 var(--mono);
+}
+
+.sc-hit-modal__groups ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-hit-modal__groups li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-2);
+  color: var(--ink);
+  font: 400 11px/1.5 var(--mono);
+}
+
+.sc-hit-modal__groups li span small {
+  margin-left: 6px;
+  color: var(--ink-3);
+  font-size: 9px;
+}
+
+.sc-hit-modal__groups li b {
+  color: var(--brand-ink);
+  font: 500 11px/1 var(--mono);
+}
+
+.sc-hit-modal__empty {
+  margin: 18px 0 0;
+  color: var(--ink-3);
+  font: 400 11px/1.7 var(--mono);
 }
 
 @media (max-width: 720px) {

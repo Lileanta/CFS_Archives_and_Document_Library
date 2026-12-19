@@ -51,7 +51,7 @@ const pinnedRows = computed(() => ELEMENTS.filter((el) => hitSet.value.has(el.z)
 const restRows = computed(() => ELEMENTS.filter((el) => !hitSet.value.has(el.z)))
 
 function codeFor(el: ElementData) {
-  return props.round?.codeSet.byZ[el.z] ?? '—'.repeat(15)
+  return props.round?.codeSet.byZ[el.z] ?? '—'
 }
 
 function randomDigits(count: number, rng: () => number) {
@@ -187,7 +187,7 @@ onBeforeUnmount(stopReveal)
       <div class="sc-drawer__scroll">
         <div class="sc-code-head">
           <span>元素名</span>
-          <span>15 位对应码</span>
+          <span>分段对应码</span>
           <span>归属类别</span>
         </div>
         <div

@@ -24,9 +24,14 @@ export interface ElementData {
 export const ELEMENTS = elementsJson as ElementData[]
 
 export const UID_LENGTH = 1014
-export const ELEMENT_CODE_LENGTH = 15
-export const CHEAT_MATCH_LENGTH = 7
 export const MAX_E = 12
+/**
+ * 当前上线简化模型的理论元素共振率（均匀 UID、每个元素码独立估算）。
+ * 前 20 号元素：14/6 位；21–108 号：15/7 位；后 10 号（109–118）：16/8 位。
+ * 该值用于页面顶部的理论概率展示，不参与判定。
+ */
+export const THEORETICAL_STANDARD_RATE = 2.891971107032987e-10
+export const THEORETICAL_CHEAT_RATE = 0.028740635131692338
 /**
  * UID 的 y 轴量化灵敏度。
  * 原始折线的纵向范围先做自动增益，再在 0–9 上循环多次，
@@ -101,6 +106,7 @@ export interface CheatRoundSummary {
   resonantUids: number
   yunengUids: number
   e: number
+  eCounts: number[]
 }
 
 export interface CheatResult {
@@ -195,6 +201,18 @@ export function uidFromSamples(samples: number[]): string {
     .join('')
 }
 
+export function standardCodeLength(z: number) {
+  if (z <= 20) return 14
+  if (z >= 109) return 16
+  return 15
+}
+
+export function cheatCodeLength(z: number) {
+  if (z <= 20) return 6
+  if (z >= 109) return 8
+  return 7
+}
+
 export function codeSetFromUid(uid: string): ElementCodeSet {
   const rng = makeRng(hashString(`element-codes|${uid}`))
   const used = new Set<string>()
@@ -202,7 +220,7 @@ export function codeSetFromUid(uid: string): ElementCodeSet {
   for (const el of ELEMENTS) {
     let code = ''
     do {
-      code = randomDigits(ELEMENT_CODE_LENGTH, rng)
+      code = randomDigits(standardCodeLength(el.z), rng)
     } while (used.has(code))
     used.add(code)
     byZ[el.z] = code
@@ -210,11 +228,13 @@ export function codeSetFromUid(uid: string): ElementCodeSet {
   return { byZ, yunengCode: YUNENG_CODE }
 }
 
-export function matchElements(uid: string, codes: ElementCodeSet, length: number): number[] {
+export function matchElements(uid: string, codes: ElementCodeSet, cheat: boolean): number[] {
   const hits: number[] = []
   for (const el of ELEMENTS) {
     const code = codes.byZ[el.z]
-    if (code && uid.includes(code.slice(0, length))) hits.push(el.z)
+    if (!code) continue
+    const length = cheat ? cheatCodeLength(el.z) : code.length
+    if (uid.includes(code.slice(0, length))) hits.push(el.z)
   }
   return hits
 }
@@ -236,13 +256,13 @@ function makeSubUid(mainUid: string, index: number, regime: 0 | 1 | 2): string {
 export function runChain(
   rootUid: string,
   codes: ElementCodeSet,
-  matchLength: number,
+  cheat: boolean,
   factor: number,
   regime: 0 | 1 | 2,
   rootHits?: number[],
   rootYuneng?: boolean
 ): ChainResult {
-  const mainHits = rootHits ?? matchElements(rootUid, codes, matchLength)
+  const mainHits = rootHits ?? matchElements(rootUid, codes, cheat)
   const mainYuneng = rootYuneng ?? matchYuneng(rootUid, codes.yunengCode)
   if (mainHits.length === 0) {
     return { e: 0, rootHits: mainHits, rootYuneng: mainYuneng, generations: [] }
@@ -257,7 +277,7 @@ export function runChain(
     const children: ChainChild[] = []
     for (let i = 0; i < factor; i++) {
       const uid = makeChildUid(parentUid, level, i, regime)
-      const hits = matchElements(uid, codes, matchLength)
+      const hits = matchElements(uid, codes, cheat)
       const yuneng = matchYuneng(uid, codes.yunengCode)
       children.push({ uid, hits, yuneng, chosen: false })
     }
@@ -300,30 +320,31 @@ function makeRound(
   options: {
     round: number
     regime: 0 | 1 | 2
-    matchLength: number
+    cheat: boolean
     factor: number
   }
 ): RoundResult {
-  const { round, regime, matchLength, factor } = options
+  const { round, regime, cheat, factor } = options
   const codeSet = codeSetFromUid(mainUid)
-  const mainHits = matchElements(mainUid, codeSet, matchLength)
+  const mainHits = matchElements(mainUid, codeSet, cheat)
   const mainYuneng = matchYuneng(mainUid, codeSet.yunengCode)
-  const chain = runChain(mainUid, codeSet, matchLength, factor, regime, mainHits, mainYuneng)
+  const chain = runChain(mainUid, codeSet, cheat, factor, regime, mainHits, mainYuneng)
   const sub: SubResult[] = []
   for (let i = 0; i < factor; i++) {
     const uid = makeSubUid(mainUid, i, regime)
     sub.push({
       uid,
-      hits: matchElements(uid, codeSet, matchLength),
+      hits: matchElements(uid, codeSet, cheat),
       yuneng: matchYuneng(uid, codeSet.yunengCode),
     })
   }
 
   const events = eventsFromChain(chain, mainUid, round)
   for (const s of sub) {
-    for (const z of s.hits) events.push({ z, source: 'sub', e: 0, round, uid: s.uid })
+    for (const z of s.hits) events.push({ z, source: 'sub', e: 1, round, uid: s.uid })
   }
   const initialMask = [mainHits.length > 0, ...sub.map((s) => s.hits.length > 0)]
+  const e = Math.max(chain.e, initialMask.some(Boolean) ? 1 : 0)
 
   return {
     uid: mainUid,
@@ -332,7 +353,7 @@ function makeRound(
     mainYuneng,
     sub,
     chain,
-    e: chain.e,
+    e,
     events,
     initialResonant: initialMask.some(Boolean),
     initialYuneng: mainYuneng || sub.some((s) => s.yuneng),
@@ -342,7 +363,7 @@ function makeRound(
 }
 
 export function runNormal(rawUid: string): RoundResult {
-  return makeRound(rawUid, { round: 1, regime: 0, matchLength: ELEMENT_CODE_LENGTH, factor: 9 })
+  return makeRound(rawUid, { round: 1, regime: 0, cheat: false, factor: 9 })
 }
 
 export function runCheat(rawUid: string, regime: 1 | 2): CheatResult {
@@ -355,12 +376,11 @@ export function runCheat(rawUid: string, regime: 1 | 2): CheatResult {
   let resonantUids = 0
   let yunengUids = 0
   const rawHash = hashString(rawUid)
-  const matchLength = CHEAT_MATCH_LENGTH
 
   for (let round = 1; round <= 100; round++) {
     const mainUid =
       round === 1 ? rawUid : uidFromSeed(hashString(`${rawHash}|cheat-round|${round}|${regime}`))
-    const result = makeRound(mainUid, { round, regime, matchLength, factor })
+    const result = makeRound(mainUid, { round, regime, cheat: true, factor })
     if (!firstRound) firstRound = result
 
     const roundResonant =
@@ -370,7 +390,16 @@ export function runCheat(rawUid: string, regime: 1 | 2): CheatResult {
       (result.mainYuneng ? 1 : 0) + result.sub.reduce((sum, s) => sum + (s.yuneng ? 1 : 0), 0)
     resonantUids += roundResonant
     yunengUids += roundYuneng
-    if (result.e > 0) eCounts[result.e] += 1
+
+    // E 级统计按“命中 UID”计：每个初始命中至少 E1，子代命中按层级递增。
+    const roundECounts = new Array<number>(MAX_E + 1).fill(0)
+    roundECounts[1] = result.initialMask.filter(Boolean).length
+    for (const generation of result.chain.generations) {
+      if (generation.level < 2 || generation.level > MAX_E) continue
+      roundECounts[generation.level] += generation.children.filter((child) => child.hits.length > 0).length
+    }
+    for (let e = 1; e <= MAX_E; e++) eCounts[e] += roundECounts[e]
+
     events.push(...result.events)
     initialMask.push(...result.initialMask)
     rounds.push({
@@ -379,6 +408,7 @@ export function runCheat(rawUid: string, regime: 1 | 2): CheatResult {
       resonantUids: roundResonant,
       yunengUids: roundYuneng,
       e: result.e,
+      eCounts: roundECounts,
     })
   }
 
