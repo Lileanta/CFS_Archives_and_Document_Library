@@ -63,6 +63,10 @@ onMounted(() => {
           <i aria-hidden="true" />
           引用链图
         </a>
+        <a class="screening-entry" :href="withBase('/screen.html')" aria-label="打开 CMC 频谱筛查">
+          <i aria-hidden="true" />
+          CMC 筛查
+        </a>
       </div>
 
       <div class="channel-cta">
@@ -155,6 +159,34 @@ onMounted(() => {
 
 .graph-entry:hover,
 .graph-entry:focus-visible {
+  border-color: var(--brand);
+  color: var(--brand-ink);
+  outline: none;
+}
+
+.screening-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  text-decoration: none;
+  font: 500 10px/1.3 var(--mono);
+  letter-spacing: 0.08em;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.screening-entry i {
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--brand);
+  background: transparent;
+}
+
+.screening-entry:hover,
+.screening-entry:focus-visible {
   border-color: var(--brand);
   color: var(--brand-ink);
   outline: none;

@@ -467,10 +467,17 @@ function shouldSuppress(target: URL) {
   return false
 }
 
+function isScreeningPath(pathname: string) {
+  return pathname.replace(/\/index\.html$/, '/') === withBase('/screen.html')
+}
+
 function onBeforeRouteChange(to: string) {
   window.dispatchEvent(new Event('cfs-route-start'))
   if (!isPageChange(to)) return
-  if (shouldSuppress(new URL(to, window.location.href))) return
+  const target = new URL(to, window.location.href)
+  // 筛查页有自己的采样与粒子阶段；不叠加全局黑幕转场。
+  if (isScreeningPath(window.location.pathname) || isScreeningPath(target.pathname)) return
+  if (shouldSuppress(target)) return
   start()
 }
 
