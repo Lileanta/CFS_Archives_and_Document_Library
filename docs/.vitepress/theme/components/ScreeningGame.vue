@@ -47,6 +47,7 @@ const error = ref('')
 const currentRound = ref<RoundResult | null>(null)
 const cheatResult = ref<CheatResult | null>(null)
 const drawerOpen = ref(false)
+const cheatWarning = ref<0 | 1 | 2>(0)
 const cardStats = reactive<Record<number, CardStat>>({})
 const batchIndex = ref(0)
 const batchStats = reactive({
@@ -91,6 +92,10 @@ interface LineFrame {
   hit: boolean
   color: string
   points: { x: number; y: number }[]
+  dots: { x: number; y: number; lit: boolean }[]
+  indexLabel: string
+  feedback: string
+  deviation: number
 }
 
 interface GridScene {
@@ -98,6 +103,7 @@ interface GridScene {
   particles: Particle[]
   sublines: number[][]
   sublineLayer: HTMLCanvasElement
+  dotLayer: HTMLCanvasElement
 }
 
 interface StageLayout {
@@ -113,32 +119,16 @@ interface StageLayout {
 }
 
 function computeLayout(width: number): StageLayout {
-  if (width >= 820) {
-    const traceLeft = 26
-    const traceWidth = Math.max(230, width * 0.24)
-    const gridLeft = traceLeft + traceWidth + 34
-    return {
-      traceLeft,
-      traceTop: 38,
-      traceWidth,
-      traceHeight: STAGE_HEIGHT - 76,
-      gridLeft,
-      gridTop: 38,
-      gridWidth: width - gridLeft - 26,
-      gridHeight: STAGE_HEIGHT - 76,
-      frameHeight: 100,
-    }
-  }
   return {
     traceLeft: 18,
     traceTop: 24,
     traceWidth: width - 36,
-    traceHeight: 150,
+    traceHeight: 110,
     gridLeft: 18,
-    gridTop: 190,
+    gridTop: 154,
     gridWidth: width - 36,
-    gridHeight: STAGE_HEIGHT - 210,
-    frameHeight: 76,
+    gridHeight: STAGE_HEIGHT - 174,
+    frameHeight: width >= 820 ? 120 : 96,
   }
 }
 
@@ -163,6 +153,17 @@ const report = computed(() => (currentRound.value ? reportForRound(currentRound.
 const cheatStats = computed(() => (cheatResult.value ? cheatReport(cheatResult.value) : null))
 const visibleRegime = computed(() => (regime.value > 0 ? `规程 0${regime.value}` : ''))
 const batchRoundLabel = computed(() => (batchIndex.value > 100 ? 100 : Math.max(2, batchIndex.value)))
+
+const MODE_OPTIONS = [
+  { level: 0 as const, name: '标准', probability: '15位 · 理论≈1/100亿 / UID' },
+  { level: 1 as const, name: 'CHEAT I', probability: '7位 · 理论≈1% / UID' },
+  { level: 2 as const, name: 'CHEAT II', probability: '7位/99叉 · 理论≈1% / UID' },
+]
+const cheatModes = MODE_OPTIONS.filter((mode) => mode.level > 0)
+const standardMode = MODE_OPTIONS[0]
+const warningMode = computed(() =>
+  cheatWarning.value > 0 ? MODE_OPTIONS.find((mode) => mode.level === cheatWarning.value) : null
+)
 
 function easeInOut(x: number) {
   const t = Math.max(0, Math.min(1, x))
@@ -354,6 +355,32 @@ function drawSublines(alpha: number) {
   ctx.restore()
 }
 
+function drawFrameDots(alpha: number) {
+  if (!ctx || !gridScene) return
+  ctx.save()
+  ctx.globalAlpha = alpha
+  ctx.drawImage(gridScene.dotLayer, 0, 0, stageW, STAGE_HEIGHT)
+  ctx.restore()
+}
+
+function drawFrameLabels() {
+  if (!ctx || !gridScene) return
+  for (const frame of gridScene.frames) {
+    const lines = [frame.indexLabel, frame.feedback, `衍生偏差：${frame.deviation}`]
+    ctx.save()
+    ctx.font = '500 8px "SFMono-Regular", Consolas, "Microsoft YaHei", monospace'
+    ctx.textBaseline = 'top'
+    const width = Math.max(...lines.map((line) => ctx.measureText(line).width)) + 8
+    ctx.fillStyle = 'rgba(17, 25, 33, 0.8)'
+    ctx.fillRect(frame.x + 5, frame.y + 5, width, 32)
+    ctx.fillStyle = '#d7e3f1'
+    ctx.fillText(lines[0], frame.x + 9, frame.y + 8)
+    ctx.fillText(lines[1], frame.x + 9, frame.y + 17)
+    ctx.fillText(lines[2], frame.x + 9, frame.y + 26)
+    ctx.restore()
+  }
+}
+
 function buildSublines(round: RoundResult) {
   return Array.from({ length: 9 }, (_, g) => {
     const sub = round.sub[g]
@@ -383,6 +410,8 @@ function buildGridScene(round: RoundResult) {
   const frames: LineFrame[] = []
   const particles: Particle[] = []
   const sublineLayer = createLayer()
+  const dotLayer = createLayer()
+  const dotCols = 40
 
   if (sublineLayer.layerCtx) {
     const sl = sublineLayer.layerCtx
@@ -405,15 +434,36 @@ function buildGridScene(round: RoundResult) {
     const sub = round.sub[g]
     const hit = Boolean(sub && sub.hits.length > 0)
     const color = hit ? BASE_RGB : COLD_RGB
+    const subRng = makeRng(hashString(`${sub?.uid ?? round.uid}|dots|${g}`))
     const rect = gridRect(g)
     const points: { x: number; y: number }[] = []
+    const dots: { x: number; y: number; lit: boolean }[] = []
+    for (let c = 0; c < dotCols; c++) {
+      for (let r = 0; r < 10; r++) {
+        dots.push({
+          x: rect.x + rect.w * 0.08 + (c / (dotCols - 1)) * rect.w * 0.84,
+          y: rect.y + rect.h * 0.3 + (r / 9) * rect.h * 0.6,
+          lit: subRng() > 0.58,
+        })
+      }
+    }
+    const meanDifference =
+      sublines[g].reduce(
+        (sum, value, index) => sum + Math.abs(value - (smoothSamples[index] ?? 0.5)),
+        0
+      ) / Math.max(1, sublines[g].length)
+    const feedback = sub && sub.hits.length
+      ? `反馈：${sub.hits
+          .map((z) => ELEMENTS.find((element) => element.z === z)?.symbol ?? z)
+          .join('/')}`
+      : '无反馈'
     for (let i = 0; i < targetCount; i++) {
       const nx = i / (targetCount - 1)
       const sublineIndex = Math.round(nx * (UID_LENGTH - 1))
       const value = sublines[g][sublineIndex] ?? 0.5
       const target = {
         x: rect.x + rect.w * 0.07 + nx * rect.w * 0.86,
-        y: rect.y + rect.h * 0.18 + value * rect.h * 0.64,
+        y: rect.y + rect.h * 0.37 + value * rect.h * 0.48,
       }
       points.push(target)
       const source = tracePoint(sublineIndex, value)
@@ -436,7 +486,28 @@ function buildGridScene(round: RoundResult) {
         speed: 0.6 + rng() * 1.2,
       })
     }
-    frames.push({ x: rect.x, y: rect.y, w: rect.w, h: rect.h, hit, color, points })
+    frames.push({
+      x: rect.x,
+      y: rect.y,
+      w: rect.w,
+      h: rect.h,
+      hit,
+      color,
+      points,
+      dots,
+      indexLabel: `${String(g + 1).padStart(3, '0')}号`,
+      feedback,
+      deviation: Math.max(0, Math.round(meanDifference * 100)),
+    })
+  }
+
+  if (dotLayer.layerCtx) {
+    const dl = dotLayer.layerCtx
+    for (const frame of frames) {
+      for (const dot of frame.dots) {
+        paintDot(dl, dot.x, dot.y, dot.lit ? 1.5 : 1.1, dot.lit ? 0.62 : 0.16, frame.color)
+      }
+    }
   }
 
   gridScene = {
@@ -444,6 +515,7 @@ function buildGridScene(round: RoundResult) {
     particles,
     sublines,
     sublineLayer: sublineLayer.layer,
+    dotLayer: dotLayer.layer,
   }
 }
 
@@ -513,6 +585,7 @@ function drawAnimation(t: number) {
   const smoothT = easeInOut(t / SMOOTH_DURATION)
   const mainValues = raw.value.map((v, i) => lerp(v, smoothSamples[i] ?? v, smoothT))
   drawGuide()
+  drawFrameDots(0.35 + smoothT * 0.55)
   if (t > 0.2) {
     let subAlpha = smoothT * 0.52
     if (t < SMOOTH_DURATION) {
@@ -529,6 +602,7 @@ function drawAnimation(t: number) {
     const pulse = Math.sin(Math.PI * p)
     drawFinalFrames(pulse)
   }
+  if (t >= TOTAL_DURATION - 0.01) drawFrameLabels()
   ctx.globalAlpha = 1
 }
 
@@ -719,7 +793,7 @@ function skipAnimation() {
   finishAnimation(true)
 }
 
-function resetAll() {
+function restartSampling() {
   cancelBatch()
   animating = false
   if (raf) {
@@ -734,7 +808,26 @@ function resetAll() {
   gridScene = null
   currentT = 0
   error.value = ''
-  stage.value = 'intro'
+  stage.value = 'draw'
+  nextTick(() => {
+    setupCanvas()
+    drawCurrent()
+  })
+}
+
+function onRestart() {
+  cheatWarning.value = 0
+  restartSampling()
+}
+
+function enterMode(level: 0 | 1 | 2) {
+  cheatWarning.value = 0
+  regime.value = level
+  restartSampling()
+}
+
+function showCheatWarning(level: 1 | 2) {
+  cheatWarning.value = level
 }
 
 function startBatch() {
@@ -845,10 +938,58 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="sc-game">
+    <div class="sc-toolbar">
+      <div class="sc-toolbar__buttons">
+        <button class="sc-topbtn sc-topbtn--restart" type="button" @click="onRestart">
+          重新采样
+        </button>
+        <button
+          v-for="mode in cheatModes"
+          :key="mode.level"
+          class="sc-topbtn sc-topbtn--cheat"
+          :class="{ 'is-active': regime === mode.level }"
+          type="button"
+          @click="showCheatWarning(mode.level)"
+          @dblclick.prevent="enterMode(mode.level)"
+        >
+          <strong>{{ mode.name }}</strong>
+          <span>{{ mode.probability }}</span>
+        </button>
+        <button
+          class="sc-topbtn"
+          :class="{ 'is-active': regime === 0 }"
+          type="button"
+          @click="enterMode(0)"
+        >
+          <strong>{{ standardMode.name }}</strong>
+          <span>{{ standardMode.probability }}</span>
+        </button>
+      </div>
+      <p class="sc-toolbar__note">
+        理论概率为均匀 UID 名义值；实际以抽样为准。
+      </p>
+      <div
+        v-if="warningMode"
+        class="sc-cheat-warning"
+        role="dialog"
+        aria-modal="false"
+        :aria-label="`${warningMode.name} 提示`"
+      >
+        <button class="sc-cheat-warning__close" type="button" aria-label="关闭提示" @click="cheatWarning = 0">×</button>
+        <p class="sc-cheat-warning__title">此为概率升级模式</p>
+        <p class="sc-cheat-warning__text">
+          {{ warningMode.name }}：元素码匹配 7 位，{{ warningMode.level === 2 ? '衍生因子 99' : '衍生因子 9' }}，理论基础共振约 1% / UID。不是标准筛查。
+        </p>
+        <p class="sc-cheat-warning__hint">
+          请<strong>双击</strong>顶部 <strong>{{ warningMode.name }}</strong> 框进入。
+        </p>
+      </div>
+    </div>
+
     <section v-if="stage === 'intro'" class="sc-intro">
       <p class="sc-kicker">SPECTRUM SCREENING TERMINAL · {{ visibleRegime || 'STANDARD' }}</p>
       <h2>让仪器读你的 CMC。</h2>
-      <p class="sc-lead">画一条从左到右、贯穿全部采样区的轨迹。</p>
+      <p class="sc-lead">画一条从左到右、贯穿顶部高亮采样带的轨迹。</p>
       <p class="sc-lead sc-lead--small">
         1014 个原始采样点会组成你的 UID；平滑只用于显示，不用于鉴定。沿着观测带画，不必抬起笔。
       </p>
@@ -863,13 +1004,15 @@ onBeforeUnmount(() => {
         <div class="sc-stage">
           <canvas
             ref="canvas"
-            aria-label="CMC 轨迹采样与点阵显示"
+            aria-label="CMC 轨迹采样与衍生线段显示"
             @pointerdown="onPointerDown"
             @pointermove="onPointerMove"
             @pointerup="onPointerUp"
             @pointercancel="onPointerUp"
             @pointerleave="onPointerLeave"
           />
+          <div class="sc-sample-outline" :class="{ 'is-active': stage === 'draw' }" />
+          <span v-if="stage !== 'animate'" class="sc-sample-label">在这里画</span>
           <button
             v-if="stage === 'animate'"
             class="sc-skip"
@@ -892,7 +1035,7 @@ onBeforeUnmount(() => {
         </div>
         <p v-if="error" class="sc-error" role="alert">{{ error }}</p>
         <p v-if="stage === 'draw'" class="sc-draw-hint">
-          在淡蓝色采样带内从左边界画到右边界；不要回退。
+          在顶部高亮采样带内从左边界画到右边界；不要回退。
         </p>
       </div>
 
@@ -914,10 +1057,6 @@ onBeforeUnmount(() => {
           :code-set="currentRound?.codeSet"
           @clear="clearCards"
         />
-
-        <div class="sc-result-actions">
-          <button class="sc-btn" type="button" @click="resetAll">重新采样</button>
-        </div>
       </section>
 
       <section v-if="stage === 'result' && regime > 0" class="sc-result">
@@ -988,9 +1127,6 @@ onBeforeUnmount(() => {
           :code-set="cheatResult?.firstRound.codeSet"
           @clear="clearCards"
         />
-        <div class="sc-result-actions">
-          <button class="sc-btn" type="button" @click="resetAll">重新采样</button>
-        </div>
       </section>
     </section>
 
@@ -1009,6 +1145,160 @@ onBeforeUnmount(() => {
   max-width: 1180px;
   margin: 0 auto;
   padding: 28px 28px 80px;
+}
+
+.sc-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 10px 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.sc-toolbar__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.sc-topbtn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  min-height: 42px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+}
+
+.sc-topbtn strong {
+  color: var(--ink);
+  font: 600 10px/1.1 var(--mono);
+  letter-spacing: 0.08em;
+}
+
+.sc-topbtn span {
+  color: var(--ink-3);
+  font: 400 8px/1.3 var(--mono);
+  letter-spacing: 0.02em;
+}
+
+.sc-topbtn--restart {
+  align-items: center;
+  padding: 10px 16px;
+  color: var(--ink);
+  font: 500 10px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+}
+
+.sc-topbtn--cheat {
+  border-style: dashed;
+  border-color: var(--line-3);
+}
+
+.sc-topbtn:hover,
+.sc-topbtn:focus-visible,
+.sc-topbtn.is-active {
+  border-color: var(--brand);
+  background: var(--brand-wash);
+  color: var(--brand-ink);
+  outline: none;
+}
+
+.sc-topbtn.is-active strong {
+  color: var(--brand-ink);
+}
+
+.sc-toolbar__note {
+  margin: 8px 0 0;
+  color: var(--ink-3);
+  font: 400 8px/1.5 var(--mono);
+  letter-spacing: 0.02em;
+}
+
+.sc-cheat-warning {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  width: min(470px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border: 1px solid var(--brand);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+}
+
+.sc-cheat-warning__close {
+  position: absolute;
+  top: 5px;
+  right: 9px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font: 20px/1 var(--mono);
+  cursor: pointer;
+}
+
+.sc-cheat-warning__title {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font: 600 14px/1.3 var(--serif);
+  letter-spacing: 0.04em;
+}
+
+.sc-cheat-warning__text,
+.sc-cheat-warning__hint {
+  margin: 0 0 8px;
+  color: var(--ink-2);
+  font: 400 10px/1.7 var(--mono);
+}
+
+.sc-cheat-warning__hint {
+  margin-bottom: 0;
+  color: var(--brand-ink);
+}
+
+.sc-sample-outline {
+  position: absolute;
+  top: 24px;
+  left: 18px;
+  right: 18px;
+  height: 110px;
+  z-index: 2;
+  border: 1px solid rgba(94, 164, 212, 0.5);
+  box-shadow: inset 0 0 22px rgba(94, 164, 212, 0.08);
+  pointer-events: none;
+}
+
+.sc-sample-outline.is-active {
+  border-color: var(--brand);
+  box-shadow:
+    inset 0 0 28px rgba(46, 117, 182, 0.14),
+    0 0 18px rgba(46, 117, 182, 0.2);
+}
+
+.sc-sample-label {
+  position: absolute;
+  top: 29px;
+  left: 27px;
+  z-index: 3;
+  padding: 3px 6px;
+  border: 1px solid rgba(94, 164, 212, 0.4);
+  background: rgba(12, 18, 26, 0.74);
+  color: #d7e3f1;
+  font: 500 8.5px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  pointer-events: none;
 }
 
 .sc-intro {
@@ -1350,6 +1640,27 @@ onBeforeUnmount(() => {
 @media (max-width: 720px) {
   .sc-game {
     padding: 20px 16px 60px;
+  }
+  .sc-toolbar {
+    padding-top: 6px;
+  }
+  .sc-toolbar__buttons {
+    gap: 6px;
+  }
+  .sc-topbtn {
+    min-height: 40px;
+    padding: 6px 9px;
+  }
+  .sc-topbtn span {
+    font-size: 7.5px;
+  }
+  .sc-cheat-warning {
+    top: calc(100% + 6px);
+    right: -2px;
+  }
+  .sc-sample-label {
+    top: 28px;
+    left: 25px;
   }
   .sc-intro {
     margin-top: 30px;
