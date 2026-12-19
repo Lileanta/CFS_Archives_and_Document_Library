@@ -9,6 +9,7 @@ import {
   reportForRound,
   runCheat,
   runNormal,
+  uidFromSamples,
   type CheatResult,
   type ElementCodeSet,
   type RoundResult,
@@ -26,7 +27,7 @@ interface CardStat {
 
 const CARD_KEY = 'cfs-screening-cards-v1'
 const STAGE_HEIGHT = 640
-const GRID_GAP = 10
+const GRID_GAP = 20
 const SMOOTH_DURATION = 0.6
 const DISSOLVE_DURATION = 0.8
 const FREE_DURATION = 0.5
@@ -70,32 +71,33 @@ let smoothSamples: number[] = []
 let gridScene: GridScene | null = null
 
 interface Particle {
-  grid: number
+  frame: number
   sx: number
   sy: number
   fx: number
   fy: number
   tx: number
   ty: number
-  lit: boolean
   color: string
   phase: number
   speed: number
 }
 
-interface GridCell {
+interface LineFrame {
   x: number
   y: number
-  lit: boolean
+  w: number
+  h: number
+  hit: boolean
   color: string
+  points: { x: number; y: number }[]
 }
 
 interface GridScene {
-  cols: number
-  grids: { x: number; y: number; w: number; h: number; hit: boolean; color: string; cells: GridCell[] }[]
+  frames: LineFrame[]
   particles: Particle[]
-  ghostLayer: HTMLCanvasElement
-  finalLayer: HTMLCanvasElement
+  sublines: number[][]
+  sublineLayer: HTMLCanvasElement
 }
 
 interface StageLayout {
@@ -107,33 +109,36 @@ interface StageLayout {
   gridTop: number
   gridWidth: number
   gridHeight: number
-  cols: number
+  frameHeight: number
 }
 
 function computeLayout(width: number): StageLayout {
   if (width >= 820) {
+    const traceLeft = 26
+    const traceWidth = Math.max(230, width * 0.24)
+    const gridLeft = traceLeft + traceWidth + 34
     return {
-      traceLeft: Math.max(18, width * 0.035),
-      traceTop: 48,
-      traceWidth: width * 0.4,
-      traceHeight: STAGE_HEIGHT - 96,
-      gridLeft: width * 0.47,
-      gridTop: 42,
-      gridWidth: width * 0.5,
-      gridHeight: STAGE_HEIGHT - 84,
-      cols: 48,
+      traceLeft,
+      traceTop: 38,
+      traceWidth,
+      traceHeight: STAGE_HEIGHT - 76,
+      gridLeft,
+      gridTop: 38,
+      gridWidth: width - gridLeft - 26,
+      gridHeight: STAGE_HEIGHT - 76,
+      frameHeight: 100,
     }
   }
   return {
     traceLeft: 18,
-    traceTop: 28,
+    traceTop: 24,
     traceWidth: width - 36,
     traceHeight: 150,
     gridLeft: 18,
-    gridTop: 212,
+    gridTop: 190,
     gridWidth: width - 36,
-    gridHeight: STAGE_HEIGHT - 232,
-    cols: 40,
+    gridHeight: STAGE_HEIGHT - 210,
+    frameHeight: 76,
   }
 }
 
@@ -141,12 +146,13 @@ let stageLayout: StageLayout = computeLayout(1000)
 
 function gridRect(index: number, layout = stageLayout) {
   const width = (layout.gridWidth - GRID_GAP * 2) / 3
-  const height = (layout.gridHeight - GRID_GAP * 2) / 3
+  const totalHeight = layout.frameHeight * 3 + GRID_GAP * 2
+  const top = layout.gridTop + (layout.gridHeight - totalHeight) / 2
   return {
     x: layout.gridLeft + (index % 3) * (width + GRID_GAP),
-    y: layout.gridTop + Math.floor(index / 3) * (height + GRID_GAP),
+    y: top + Math.floor(index / 3) * (layout.frameHeight + GRID_GAP),
     w: width,
-    h: height,
+    h: layout.frameHeight,
   }
 }
 
@@ -290,7 +296,8 @@ function drawGuide() {
     const rect = gridRect(g)
     ctx.fillStyle = 'rgba(46,117,182,0.018)'
     ctx.fillRect(rect.x, rect.y, rect.w, rect.h)
-    ctx.strokeStyle = 'rgba(46,117,182,0.11)'
+    ctx.strokeStyle = 'rgba(46,117,182,0.14)'
+    ctx.lineWidth = 1
     ctx.strokeRect(rect.x, rect.y, rect.w, rect.h)
   }
 }
@@ -339,93 +346,104 @@ function drawLine(values: number[], color = BASE_RGB, width = 1.7) {
   ctx.restore()
 }
 
-function drawGhostLines(alpha: number) {
+function drawSublines(alpha: number) {
   if (!ctx || !gridScene) return
   ctx.save()
   ctx.globalAlpha = alpha
-  ctx.drawImage(gridScene.ghostLayer, 0, 0, stageW, STAGE_HEIGHT)
+  ctx.drawImage(gridScene.sublineLayer, 0, 0, stageW, STAGE_HEIGHT)
   ctx.restore()
+}
+
+function buildSublines(round: RoundResult) {
+  return Array.from({ length: 9 }, (_, g) => {
+    const sub = round.sub[g]
+    const rng = makeRng(hashString(`${sub?.uid ?? round.uid}|subline|${regime.value}`))
+    const amplitude = 0.018 + rng() * 0.06
+    const phase = rng() * Math.PI * 2
+    const phase2 = rng() * Math.PI * 2
+    const freq = 1.1 + rng() * 2.2
+    const freq2 = 3.2 + rng() * 3.1
+    const drift = (rng() * 2 - 1) * 0.022
+    return smoothSamples.map((v, i) => {
+      const x = i / (UID_LENGTH - 1)
+      const wave =
+        Math.sin(x * Math.PI * 2 * freq + phase) * 0.68 +
+        Math.sin(x * Math.PI * 2 * freq2 + phase2) * 0.32
+      return clamp(v + drift + wave * amplitude, 0, 1)
+    })
+  })
 }
 
 function buildGridScene(round: RoundResult) {
   if (!ctx) return
-  const cols = stageLayout.cols
+  const sublines = buildSublines(round)
+  const targetCount = 96
   const gridBottom = stageLayout.gridTop + stageLayout.gridHeight
   const rng = makeRng(hashString(`${round.uid}|scene|${regime.value}`))
-  const grids: GridScene['grids'] = []
+  const frames: LineFrame[] = []
   const particles: Particle[] = []
-  const ghost = createLayer()
-  const final = createLayer()
+  const sublineLayer = createLayer()
+
+  if (sublineLayer.layerCtx) {
+    const sl = sublineLayer.layerCtx
+    sl.globalAlpha = 1
+    sl.strokeStyle = `rgb(${COLD_RGB})`
+    sl.lineWidth = 0.8
+    sl.lineJoin = 'round'
+    for (let g = 0; g < 9; g++) {
+      sl.beginPath()
+      for (let i = 0; i < sublines[g].length; i++) {
+        const point = tracePoint(i, sublines[g][i] ?? 0.5)
+        if (i === 0) sl.moveTo(point.x, point.y)
+        else sl.lineTo(point.x, point.y)
+      }
+      sl.stroke()
+    }
+  }
 
   for (let g = 0; g < 9; g++) {
     const sub = round.sub[g]
-    const subRng = makeRng(hashString(`${sub?.uid ?? round.uid}|grid|${g}`))
     const hit = Boolean(sub && sub.hits.length > 0)
     const color = hit ? BASE_RGB : COLD_RGB
     const rect = gridRect(g)
-    const x = rect.x
-    const y = rect.y
-    const cells: GridCell[] = []
-    for (let c = 0; c < cols; c++) {
-      for (let r = 0; r < 10; r++) {
-        const lit = subRng() > 0.58
-        const tx = x + ((c + 0.5) / cols) * rect.w
-        const ty = y + ((r + 0.5) / 10) * rect.h
-        cells.push({ x: tx, y: ty, lit, color })
-        const sourceIndex = Math.round((c / Math.max(1, cols - 1)) * (UID_LENGTH - 1))
-        const sourceY = smoothSamples[sourceIndex] ?? 0.5
-        const source = tracePoint(sourceIndex, sourceY, (g - 4) * 1.0)
-        const angle = rng() * Math.PI * 2
-        const radius = 35 + rng() * 150
-        particles.push({
-          grid: g,
-          sx: source.x + rng() * 4 - 2,
-          sy: source.y + rng() * 4 - 2,
-          fx: clamp(source.x + Math.cos(angle) * radius, stageLayout.traceLeft, stageLayout.gridLeft + stageLayout.gridWidth),
-          fy: clamp(source.y + Math.sin(angle) * radius - 14, stageLayout.traceTop, gridBottom),
-          tx,
-          ty,
-          lit,
-          color,
-          phase: rng() * Math.PI * 2,
-          speed: 0.6 + rng() * 1.2,
-        })
+    const points: { x: number; y: number }[] = []
+    for (let i = 0; i < targetCount; i++) {
+      const nx = i / (targetCount - 1)
+      const sublineIndex = Math.round(nx * (UID_LENGTH - 1))
+      const value = sublines[g][sublineIndex] ?? 0.5
+      const target = {
+        x: rect.x + rect.w * 0.07 + nx * rect.w * 0.86,
+        y: rect.y + rect.h * 0.18 + value * rect.h * 0.64,
       }
+      points.push(target)
+      const source = tracePoint(sublineIndex, value)
+      const angle = rng() * Math.PI * 2
+      const radius = 28 + rng() * 120
+      particles.push({
+        frame: g,
+        sx: source.x + rng() * 4 - 2,
+        sy: source.y + rng() * 4 - 2,
+        fx: clamp(
+          source.x + Math.cos(angle) * radius,
+          stageLayout.traceLeft,
+          stageLayout.gridLeft + stageLayout.gridWidth
+        ),
+        fy: clamp(source.y + Math.sin(angle) * radius - 10, stageLayout.traceTop, gridBottom),
+        tx: target.x,
+        ty: target.y,
+        color,
+        phase: rng() * Math.PI * 2,
+        speed: 0.6 + rng() * 1.2,
+      })
     }
-    grids.push({ x, y, w: rect.w, h: rect.h, hit, color, cells })
-  }
-
-  if (ghost.layerCtx) {
-    ghost.layerCtx.globalAlpha = 1
-    ghost.layerCtx.strokeStyle = `rgb(${COLD_RGB})`
-    ghost.layerCtx.lineWidth = 0.8
-    ghost.layerCtx.lineJoin = 'round'
-    for (let g = 0; g < 9; g++) {
-      ghost.layerCtx.beginPath()
-      for (let i = 0; i < smoothSamples.length; i++) {
-        const point = tracePoint(i, smoothSamples[i] ?? 0.5, (g - 4) * 1.0)
-        if (i === 0) ghost.layerCtx.moveTo(point.x, point.y)
-        else ghost.layerCtx.lineTo(point.x, point.y)
-      }
-      ghost.layerCtx.stroke()
-    }
-  }
-
-  if (final.layerCtx) {
-    final.layerCtx.globalAlpha = 1
-    for (const grid of grids) {
-      for (const cell of grid.cells) {
-        paintDot(final.layerCtx, cell.x, cell.y, cell.lit ? 2.0 : 1.4, cell.lit ? 0.9 : 0.2, cell.color)
-      }
-    }
+    frames.push({ x: rect.x, y: rect.y, w: rect.w, h: rect.h, hit, color, points })
   }
 
   gridScene = {
-    cols,
-    grids,
+    frames,
     particles,
-    ghostLayer: ghost.layer,
-    finalLayer: final.layer,
+    sublines,
+    sublineLayer: sublineLayer.layer,
   }
 }
 
@@ -458,19 +476,33 @@ function drawParticles(t: number) {
     } else {
       continue
     }
-    drawDot(x, y, p.lit ? 2.15 : 1.75, alpha, p.color)
+    drawDot(x, y, 2.0, alpha, p.color)
   }
 }
 
-function drawFinalGrids(pulse: number) {
+function drawFinalFrames(pulse: number) {
   if (!ctx || !gridScene) return
-  ctx.globalAlpha = 1
-  ctx.drawImage(gridScene.finalLayer, 0, 0, stageW, STAGE_HEIGHT)
-  if (pulse > 0.01) {
-    ctx.globalAlpha = 0.24 * pulse
-    ctx.drawImage(gridScene.finalLayer, 0, 0, stageW, STAGE_HEIGHT)
+  for (const frame of gridScene.frames) {
+    ctx.save()
+    ctx.strokeStyle = `rgb(${frame.color})`
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
+    ctx.lineWidth = 1.25
+    ctx.globalAlpha = 0.92
+    ctx.beginPath()
+    for (let i = 0; i < frame.points.length; i++) {
+      const point = frame.points[i]
+      if (i === 0) ctx.moveTo(point.x, point.y)
+      else ctx.lineTo(point.x, point.y)
+    }
+    ctx.stroke()
+    if (pulse > 0.01) {
+      ctx.globalAlpha = 0.28 * pulse
+      ctx.lineWidth = 3.2
+      ctx.stroke()
+    }
+    ctx.restore()
   }
-  ctx.globalAlpha = 1
 }
 
 function drawAnimation(t: number) {
@@ -481,23 +513,21 @@ function drawAnimation(t: number) {
   const smoothT = easeInOut(t / SMOOTH_DURATION)
   const mainValues = raw.value.map((v, i) => lerp(v, smoothSamples[i] ?? v, smoothT))
   drawGuide()
-  if (t > 0.2 && t < SMOOTH_DURATION + DISSOLVE_DURATION) {
-    let ghostAlpha = smoothT * 0.16
+  if (t > 0.2) {
+    let subAlpha = smoothT * 0.52
     if (t < SMOOTH_DURATION) {
       // 崩解前一次增亮闪烁。
       const blink = Math.max(0, Math.sin(Math.PI * clamp((t - 0.4) / 0.2, 0, 1)))
-      ghostAlpha += blink * 0.34
-    } else {
-      ghostAlpha *= 1 - (t - SMOOTH_DURATION) / DISSOLVE_DURATION
+      subAlpha += blink * 0.32
     }
-    drawGhostLines(ghostAlpha)
+    drawSublines(subAlpha)
   }
   drawLine(mainValues)
   drawParticles(t)
   if (t >= TOTAL_DURATION - PULSE_DURATION) {
     const p = Math.max(0, Math.min(1, (t - (TOTAL_DURATION - PULSE_DURATION)) / PULSE_DURATION))
     const pulse = Math.sin(Math.PI * p)
-    drawFinalGrids(pulse)
+    drawFinalFrames(pulse)
   }
   ctx.globalAlpha = 1
 }
@@ -617,9 +647,7 @@ function submit() {
     return
   }
   const samples = raw.value.map((v) => clamp(v, 0, 1))
-  const uid = samples
-    .map((v) => String(clamp(Math.round(v * 9), 0, 9)))
-    .join('')
+  const uid = uidFromSamples(samples)
   let round: RoundResult
   if (regime.value > 0) {
     const cheat = runCheat(uid, regime.value)

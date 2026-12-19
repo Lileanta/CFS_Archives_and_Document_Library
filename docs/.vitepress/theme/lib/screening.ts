@@ -27,6 +27,13 @@ export const UID_LENGTH = 1014
 export const ELEMENT_CODE_LENGTH = 15
 export const CHEAT_MATCH_LENGTH = 7
 export const MAX_E = 12
+/**
+ * UID 的 y 轴量化灵敏度。
+ * 原始折线的纵向范围先做自动增益，再在 0–9 上循环多次，
+ * 让采样框内的细小抖动也能跨越量化边界。
+ */
+export const UID_Y_CYCLES = 16
+export const UID_Y_MIN_RANGE = 0.002
 export const YUNENG_CODE = '999888777666555'
 export const YUNENG_NAME = '驭能法师签名'
 export const YUNENG_MATCH_LENGTH = 7
@@ -156,13 +163,33 @@ export function uidFromSeed(seed: string | number): string {
 /**
  * 原始 1014 点采样 → 1014 位 UID。
  * y 不参与平滑；调用方必须传入原始采样。
+ *
+ * 为了让局部抖动也能产生数据起伏：先按本次折线的纵向跨度自动增益，
+ * 再让 y 轴在 0–9 上循环 UID_Y_CYCLES 次。极端平直的轨迹没有可放大的
+ * 信息，退回原始量化。
  */
 export function uidFromSamples(samples: number[]): string {
   if (samples.length !== UID_LENGTH) {
     throw new Error(`需要 ${UID_LENGTH} 个原始采样点，实际为 ${samples.length}`)
   }
-  return samples
-    .map((y) => String(clamp(Math.round(clamp(y, 0, 1) * 9), 0, 9)))
+  const clamped = samples.map((v) => clamp(v, 0, 1))
+  let min = 1
+  let max = 0
+  for (const v of clamped) {
+    if (v < min) min = v
+    if (v > max) max = v
+  }
+  const range = max - min
+  const gainable = range >= UID_Y_MIN_RANGE
+  return clamped
+    .map((v) => {
+      if (!gainable) {
+        return String(clamp(Math.round(v * 9), 0, 9))
+      }
+      const normalized = (v - min) / range
+      const cycle = ((normalized * UID_Y_CYCLES) % 1 + 1) % 1
+      return String(clamp(Math.floor(cycle * 10), 0, 9))
+    })
     .join('')
 }
 
