@@ -91,6 +91,7 @@ export interface RoundResult {
   events: ElementHitEvent[]
   initialResonant: boolean
   initialYuneng: boolean
+  initialMask: boolean[]
   round: number
 }
 
@@ -112,6 +113,7 @@ export interface CheatResult {
   eCounts: number[]
   events: ElementHitEvent[]
   factor: number
+  initialMask: boolean[]
 }
 
 export interface PurityInfo {
@@ -321,6 +323,7 @@ function makeRound(
   for (const s of sub) {
     for (const z of s.hits) events.push({ z, source: 'sub', e: 0, round, uid: s.uid })
   }
+  const initialMask = [mainHits.length > 0, ...sub.map((s) => s.hits.length > 0)]
 
   return {
     uid: mainUid,
@@ -331,8 +334,9 @@ function makeRound(
     chain,
     e: chain.e,
     events,
-    initialResonant: mainHits.length > 0 || sub.some((s) => s.hits.length > 0),
+    initialResonant: initialMask.some(Boolean),
     initialYuneng: mainYuneng || sub.some((s) => s.yuneng),
+    initialMask,
     round,
   }
 }
@@ -346,6 +350,7 @@ export function runCheat(rawUid: string, regime: 1 | 2): CheatResult {
   const rounds: CheatRoundSummary[] = []
   const eCounts = new Array<number>(MAX_E + 1).fill(0)
   const events: ElementHitEvent[] = []
+  const initialMask: boolean[] = []
   let firstRound: RoundResult | null = null
   let resonantUids = 0
   let yunengUids = 0
@@ -367,6 +372,7 @@ export function runCheat(rawUid: string, regime: 1 | 2): CheatResult {
     yunengUids += roundYuneng
     if (result.e > 0) eCounts[result.e] += 1
     events.push(...result.events)
+    initialMask.push(...result.initialMask)
     rounds.push({
       round,
       uid: mainUid,
@@ -386,6 +392,7 @@ export function runCheat(rawUid: string, regime: 1 | 2): CheatResult {
     eCounts,
     events,
     factor,
+    initialMask,
   }
 }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ELEMENTS, hashString, makeRng, type ElementCodeSet, type ElementData } from '../lib/screening'
 
 interface CardStat {
@@ -8,12 +8,19 @@ interface CardStat {
   history: { round: number; source: string; e: number }[]
 }
 
+interface OverviewData {
+  total: number
+  lit: number
+  mask: boolean[]
+}
+
 const props = withDefaults(
   defineProps<{
     stats?: Record<number, CardStat>
     codeSet?: ElementCodeSet | null
+    overviewData?: OverviewData | null
   }>(),
-  { stats: () => ({}), codeSet: null }
+  { stats: () => ({}), codeSet: null, overviewData: null }
 )
 
 const emit = defineEmits<{ (e: 'clear'): void }>()
@@ -21,6 +28,7 @@ const emit = defineEmits<{ (e: 'clear'): void }>()
 const view = ref<'cards' | 'periodic'>('cards')
 const overview = ref(false)
 const selected = ref<ElementData | null>(null)
+const overviewCanvas = ref<HTMLCanvasElement | null>(null)
 
 const thumbnails = new Map<number, boolean[]>()
 for (const el of ELEMENTS) {
@@ -39,6 +47,50 @@ const hitCards = computed(
   () => ELEMENTS.filter((el) => statFor(el.z).count > 0).length
 )
 const hitRate = computed(() => ((hitCards.value / ELEMENTS.length) * 100).toFixed(1))
+const overviewTotal = computed(() => props.overviewData?.total ?? 0)
+const overviewLit = computed(() => props.overviewData?.lit ?? 0)
+const overviewRate = computed(() =>
+  overviewTotal.value > 0 ? ((overviewLit.value / overviewTotal.value) * 100).toFixed(2) : '0.00'
+)
+
+function drawOverview() {
+  const canvas = overviewCanvas.value
+  if (!canvas) return
+  const data = props.overviewData
+  const total = data?.total ?? 0
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const canvasWrap = canvas.parentElement
+  const available = Math.max(280, (canvasWrap?.clientWidth || 840) - 20)
+  const cols = Math.min(100, Math.max(1, total))
+  const rows = Math.max(1, Math.ceil(total / cols))
+  const width = Math.min(860, available)
+  const pitch = width / cols
+  const height = Math.max(36, rows * pitch)
+  const dpr = Math.min(2, window.devicePixelRatio || 1)
+  canvas.width = Math.round(width * dpr)
+  canvas.height = Math.round(height * dpr)
+  canvas.style.width = '100%'
+  canvas.style.aspectRatio = `${width} / ${height}`
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.clearRect(0, 0, width, height)
+
+  for (let index = 0; index < total; index++) {
+    const col = index % cols
+    const row = Math.floor(index / cols)
+    const x = (col + 0.5) * pitch
+    const y = (row + 0.5) * pitch
+    const lit = Boolean(data?.mask?.[index])
+    ctx.beginPath()
+    ctx.arc(x, y, Math.max(0.8, pitch * (lit ? 0.28 : 0.16)), 0, Math.PI * 2)
+    ctx.fillStyle = lit ? '#8ac7ff' : 'rgba(115, 139, 164, 0.34)'
+    ctx.fill()
+  }
+}
+
+function handleResize() {
+  if (overview.value) drawOverview()
+}
 
 const cards = computed(() =>
   ELEMENTS.map((el) => ({
@@ -66,6 +118,24 @@ function codeFor(el: ElementData) {
 function matchesFor(el: ElementData) {
   return statFor(el.z).history
 }
+
+watch(overview, async (open) => {
+  if (!open) return
+  await nextTick()
+  drawOverview()
+})
+
+watch(
+  () => props.overviewData,
+  async () => {
+    if (!overview.value) return
+    await nextTick()
+    drawOverview()
+  }
+)
+
+onMounted(() => window.addEventListener('resize', handleResize))
+onBeforeUnmount(() => window.removeEventListener('resize', handleResize))
 </script>
 
 <template>
@@ -100,25 +170,33 @@ function matchesFor(el: ElementData) {
     </header>
 
     <div class="sc-cards__summary">
-      <span>命中 {{ hitCards }} / 总条目 {{ cards.length }}（{{ hitRate }}%）</span>
-      <span v-if="overview" class="sc-cards__summary-note">暗矩阵中的亮点即命中卡</span>
+      <span v-if="overview">点亮 {{ overviewLit }} / 总数 {{ overviewTotal }}（{{ overviewRate }}%）</span>
+      <span v-else>命中 {{ hitCards }} / 总条目 {{ cards.length }}（{{ hitRate }}%）</span>
+      <span v-if="overview" class="sc-cards__summary-note">暗点=未命中 UID，亮点=共振 UID</span>
     </div>
 
     <Transition name="sc-overview">
       <div v-if="overview" key="overview" class="sc-overview" @click="overview = false">
-        <div class="sc-overview__grid">
-          <button
-            v-for="row in cards"
-            :key="row.el.z"
-            type="button"
-            class="sc-overview__cell"
-            :class="{ 'is-hit': row.stat.count > 0 }"
-            :title="`${row.el.name}${row.stat.count ? ` · 命中 ${row.stat.count}` : ''}`"
-            @click.stop="overview = false"
-          >
-            {{ row.el.symbol }}
-          </button>
+        <div class="sc-overview__counts">
+          <div>
+            <span>总数</span>
+            <strong>{{ overviewTotal }}</strong>
+          </div>
+          <div>
+            <span>点亮</span>
+            <strong>{{ overviewLit }}</strong>
+          </div>
+          <div>
+            <span>占比</span>
+            <strong>{{ overviewRate }}%</strong>
+          </div>
         </div>
+        <div class="sc-overview__canvas-wrap">
+          <canvas ref="overviewCanvas" aria-label="送筛 UID 点阵总览"></canvas>
+        </div>
+        <p class="sc-overview__legend">
+          每个点代表 1 条初始送筛 UID（主 CMC + 副 CMC）；亮点为元素共振。
+        </p>
         <p class="sc-overview__hint">点击任意位置返回</p>
       </div>
 
@@ -435,32 +513,56 @@ function matchesFor(el: ElementData) {
   cursor: pointer;
   border: 1px solid var(--line);
   background: var(--surface-2);
-  padding: 20px;
+  padding: 16px;
 }
 
-.sc-overview__grid {
+.sc-overview__counts {
   display: grid;
-  grid-template-columns: repeat(20, minmax(0, 1fr));
-  gap: 5px;
-  max-width: 980px;
-  margin: 0 auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 860px;
+  margin: 0 auto 12px;
 }
 
-.sc-overview__cell {
-  aspect-ratio: 1;
+.sc-overview__counts div {
+  padding: 10px 12px;
   border: 1px solid var(--line-2);
-  background: transparent;
-  color: var(--ink-3);
-  font: 400 7px/1 var(--mono);
-  opacity: 0.35;
-  cursor: pointer;
+  background: var(--surface);
 }
 
-.sc-overview__cell.is-hit {
-  border-color: var(--brand);
-  background: var(--brand);
-  color: #fff;
-  opacity: 1;
+.sc-overview__counts span {
+  display: block;
+  color: var(--ink-3);
+  font: 400 8.5px/1 var(--mono);
+  letter-spacing: 0.08em;
+}
+
+.sc-overview__counts strong {
+  display: block;
+  margin-top: 7px;
+  color: var(--ink);
+  font: 500 20px/1 var(--mono);
+}
+
+.sc-overview__canvas-wrap {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 10px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+}
+
+.sc-overview__canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sc-overview__legend {
+  max-width: 860px;
+  margin: 12px auto 0;
+  color: var(--ink-3);
+  font: 400 9px/1.6 var(--mono);
 }
 
 .sc-overview__hint {
@@ -611,9 +713,14 @@ function matchesFor(el: ElementData) {
   .sc-overview {
     padding: 12px;
   }
-  .sc-overview__grid {
-    grid-template-columns: repeat(15, minmax(0, 1fr));
-    gap: 4px;
+  .sc-overview__counts {
+    gap: 5px;
+  }
+  .sc-overview__counts div {
+    padding: 8px;
+  }
+  .sc-overview__counts strong {
+    font-size: 16px;
   }
   .sc-modal__meta {
     grid-template-columns: 1fr;

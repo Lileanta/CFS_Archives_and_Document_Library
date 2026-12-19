@@ -152,6 +152,23 @@ const progressLabel = computed(() => `${covered.value} / ${UID_LENGTH}`)
 const report = computed(() => (currentRound.value ? reportForRound(currentRound.value) : null))
 const cheatStats = computed(() => (cheatResult.value ? cheatReport(cheatResult.value) : null))
 const visibleRegime = computed(() => (regime.value > 0 ? `规程 0${regime.value}` : ''))
+const cardsOverview = computed(() => {
+  if (cheatResult.value) {
+    return {
+      total: cheatResult.value.totalUids,
+      lit: cheatResult.value.resonantUids,
+      mask: cheatResult.value.initialMask,
+    }
+  }
+  if (currentRound.value) {
+    return {
+      total: 1 + currentRound.value.sub.length,
+      lit: currentRound.value.initialMask.filter(Boolean).length,
+      mask: currentRound.value.initialMask,
+    }
+  }
+  return null
+})
 const batchRoundLabel = computed(() => (batchIndex.value > 100 ? 100 : Math.max(2, batchIndex.value)))
 
 const MODE_OPTIONS = [
@@ -1055,6 +1072,7 @@ onBeforeUnmount(() => {
         <ScreeningCards
           :stats="cardStats"
           :code-set="currentRound?.codeSet"
+          :overview-data="cardsOverview"
           @clear="clearCards"
         />
       </section>
@@ -1125,6 +1143,7 @@ onBeforeUnmount(() => {
         <ScreeningCards
           :stats="cardStats"
           :code-set="cheatResult?.firstRound.codeSet"
+          :overview-data="cardsOverview"
           @clear="clearCards"
         />
       </section>
